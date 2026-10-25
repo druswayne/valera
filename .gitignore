@@ -3,3 +3,5 @@
 /instance/
 jobs.sqlite
 .env
+territory_bots_state.json
+territory_bots.pid

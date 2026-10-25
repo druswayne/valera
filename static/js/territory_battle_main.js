@@ -23,24 +23,25 @@
     }
 
     var DEMO_TASK_POOL = [
-        'Вычислите: 15 − 7 = ?',
-        'Найдите значение: 7 + 5 = ?',
-        'Сколько будет 3/4 + 1/8?',
-        'Найдите 20% от 150',
-        'НОД(24, 36) = ?',
-        'Упростите: 18/24',
-        '2,5 × 0,4 = ?',
-        'Решите: x + 12 = 35',
-        'Площадь квадрата со стороной 6',
-        'Сколько минут в 2,5 часа?'
+        { topic: 'Вычисления', text: 'Вычислите: 48 − 19 = ?', answer: '29' },
+        { topic: 'Уравнения', text: 'Решите: x + 12 = 35', answer: '23' },
+        { topic: 'НОД и НОК', text: 'Найдите НОД(24, 36)', answer: '12' },
+        { topic: 'Дроби', text: 'Сложите: 1/2 + 1/3 = ?', answer: '5/6' },
+        { topic: 'Умножение дробей', text: 'Найдите: 3/4 × 2/5', answer: '3/10' },
+        { topic: 'Проценты', text: 'Найдите 20% от 80', answer: '16' },
+        { topic: 'Геометрия', text: 'Площадь квадрата со стороной 6', answer: '36' },
+        { topic: 'Десятичные', text: 'Вычислите: 2,5 × 1,4', answer: '3,5' },
+        { topic: 'Движение', text: 'v = 60 км/ч, t = 2 ч. Путь?', answer: '120' },
+        { topic: 'Величины', text: 'Сколько минут в 2,5 часа?', answer: '150' },
+        { topic: 'Смешанные числа', text: '2 1/3 + 1 1/3 = ?', answer: '3 2/3' },
+        { topic: 'Совместная работа', text: 'А за 6 ч, Б за 3 ч. Вместе за сколько часов?', answer: '2' }
     ];
-    var DEMO_TASK_ANSWERS = ['8', '12', '7/8', '30', '12', '3/4', '1', '23', '36', '150'];
     var _demoTaskIdx = 0;
 
     function nextDemoTask() {
         var i = _demoTaskIdx % DEMO_TASK_POOL.length;
         _demoTaskIdx += 1;
-        return { text: DEMO_TASK_POOL[i], answer: DEMO_TASK_ANSWERS[i] };
+        return DEMO_TASK_POOL[i];
     }
 
     function applyDemoTask(stage, task) {
@@ -48,6 +49,7 @@
         stage.querySelectorAll('.task-text, .demo-task-text, .demo-pvp-task').forEach(function (el) {
             el.textContent = task.text;
         });
+        if (task.topic) setCaption(stage, task.topic);
     }
 
     function setCaption(stage, text, fade) {
@@ -132,6 +134,7 @@
         var strengthBg = overlay ? overlay.querySelector('.region-strength-value-bg') : null;
 
         async function run() {
+            if (window.__TB_STOP_DEMOS) return;
             if (targetRegion) targetRegion.classList.remove('demo-region-highlight');
             if (targetPath) {
                 targetPath.classList.remove('owned');
@@ -173,7 +176,7 @@
 
             var task = nextDemoTask();
             applyDemoTask(stage, task);
-            setCaption(stage, 'Решение задачи');
+            if (!task.topic) setCaption(stage, 'Решение задачи');
             if (confirm) confirm.classList.remove('open');
             if (taskModal) taskModal.classList.add('open');
             await delay(800);
@@ -203,6 +206,7 @@
             await delay(3200);
             if (toast) toast.classList.remove('show');
             await delay(700);
+            if (window.__TB_STOP_DEMOS || window.__TB_PROMO_ONCE__) return;
             run();
         }
 
@@ -211,6 +215,7 @@
 
     /* --- Задачи --- */
     function initTaskDemo(stage) {
+        if (window.__TB_SKIP_TASK_DEMO) return;
         var taskModal = stage.querySelector('.demo-task-modal');
         var taskInput = stage.querySelector('.demo-task-input');
         var toast = stage.querySelector('.demo-toast');
@@ -220,6 +225,7 @@
         var xp = 45;
 
         async function run() {
+            if (window.__TB_STOP_DEMOS) return;
             if (taskModal) taskModal.classList.remove('open');
             if (toast) toast.classList.remove('show');
             if (taskInput) taskInput.value = '';
@@ -258,6 +264,7 @@
                 if (energyEl) energyEl.textContent = '8';
                 if (xpFill) xpFill.style.width = '45%';
             }
+            if (window.__TB_STOP_DEMOS || window.__TB_PROMO_ONCE__) return;
             run();
         }
 

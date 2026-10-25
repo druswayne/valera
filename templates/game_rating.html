@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 
-{% block title %}⚔️ Рейтинг - Битва за территорию{% endblock %}
+{% block title %}{% if tab == 'pve' %}Топ игроков PvE — битва за территорию{% elif tab == 'pvp' %}Топ игроков PvP — битва за территорию{% else %}Топ кланов — битва за территорию{% endif %}{% endblock %}
+{% block meta_description %}{% if tab == 'pve' %}Топ игроков PvE: кто нанёс больше урона по чужим областям и укрепил свои в битве за территорию.{% elif tab == 'pvp' %}Топ игроков PvP: победы в дуэлях на арене игры «Валера в пещере».{% else %}Рейтинг кланов битвы за территорию: кто держит больше областей и набрал больше очков урона и защиты.{% endif %}{% endblock %}
 
 {% block extra_head %}
 <link rel="preconnect" href="https://fonts.googleapis.com">

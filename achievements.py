@@ -6,11 +6,15 @@ import sys
 
 
 def _app_module():
-    """Модуль с db и моделями (при `python app.py` это __main__, не дубликат app)."""
-    main = sys.modules.get('__main__')
-    if main is not None and hasattr(main, 'db'):
-        return main
+    """Модуль с db и моделями (при `python app.py` это __main__, не дубликат app).
+
+    Сверяем файл, а не наличие db: боты импортируют db в свой __main__,
+    но модели живут в app.py.
+    """
     import app as app_module
+    main = sys.modules.get('__main__')
+    if main is not None and getattr(main, '__file__', None) == getattr(app_module, '__file__', None):
+        return main
     return app_module
 
 

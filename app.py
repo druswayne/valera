@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify, redirect, url_for, flash, send_from_directory, send_file, after_this_request
+from flask import Flask, render_template, request, jsonify, redirect, url_for, flash, send_from_directory, send_file, after_this_request, Response
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -71,6 +71,7 @@ except ImportError:
     generate_decimal_word_tasks = None
 import re
 import shutil
+from html import escape as html_escape
 
 from ban_filter import filter_chat_text
 import tempfile
@@ -272,6 +273,105 @@ login_manager.init_app(app)
 login_manager.login_view = 'login'
 login_manager.login_message = 'Пожалуйста, войдите в систему для доступа к этой странице.'
 login_manager.login_message_category = 'info'
+
+
+def _public_base_url():
+    """Внешний адрес сайта для sitemap и canonical. PUBLIC_BASE_URL в .env перекрывает запрос."""
+    explicit = (os.getenv('PUBLIC_BASE_URL') or '').strip().rstrip('/')
+    if explicit:
+        return explicit
+    proto = (request.headers.get('X-Forwarded-Proto') or request.scheme or 'https').split(',')[0].strip()
+    host = (request.headers.get('X-Forwarded-Host') or request.host or '').split(',')[0].strip()
+    return f'{proto}://{host}'
+
+
+def _seo_robots_for_request():
+    path = request.path or '/'
+    private = (
+        path.startswith('/admin')
+        or path.startswith('/api/')
+        or path.startswith('/cabinet')
+        or path.startswith('/pvp-')
+        or path.startswith('/class/')
+        or path.startswith('/chest-test')
+        or path.startswith('/logout')
+        or path.startswith('/uploads/')
+        or path.startswith('/change-password')
+    )
+    return 'noindex, nofollow' if private else 'index, follow'
+
+
+def _canonical_url():
+    base = _public_base_url()
+    if request.path == '/game-rating':
+        tab = request.args.get('tab', 'clans')
+        if tab not in ('clans', 'pve', 'pvp'):
+            tab = 'clans'
+        return f'{base}/game-rating?tab={tab}'
+    return base + (request.path or '/')
+
+
+@app.context_processor
+def inject_seo():
+    return {
+        'seo_base_url': _public_base_url(),
+        'canonical_url': _canonical_url(),
+        'seo_robots': _seo_robots_for_request(),
+        'og_image_url': _public_base_url() + url_for('static', filename='logo.png'),
+    }
+
+
+# Страницы, которые имеет смысл отдавать поисковикам. Закрытые и служебные сюда не входят.
+SITEMAP_PAGES = (
+    ('territory_battle_page', {}, '1.0', 'daily'),
+    ('territory_battle_rules', {}, '0.8', 'monthly'),
+    ('territory_clan_search_page', {}, '0.7', 'daily'),
+    ('game_rating_page', {'tab': 'clans'}, '0.8', 'daily'),
+    ('game_rating_page', {'tab': 'pve'}, '0.7', 'daily'),
+    ('game_rating_page', {'tab': 'pvp'}, '0.7', 'daily'),
+    ('game_updates_page', {}, '0.6', 'weekly'),
+    ('raid_boss_page', {}, '0.6', 'weekly'),
+    ('weekly_task', {}, '0.6', 'weekly'),
+    ('register', {}, '0.5', 'monthly'),
+    ('login', {}, '0.4', 'monthly'),
+)
+
+
+@app.route('/robots.txt')
+def robots_txt():
+    base = _public_base_url()
+    body = (
+        'User-agent: *\n'
+        'Allow: /\n'
+        'Disallow: /admin\n'
+        'Disallow: /api/\n'
+        'Disallow: /cabinet\n'
+        'Disallow: /pvp-arena\n'
+        'Disallow: /pvp-duel/\n'
+        'Disallow: /class/\n'
+        'Disallow: /chest-test\n'
+        'Disallow: /logout\n'
+        'Disallow: /uploads/\n'
+        '\n'
+        f'Sitemap: {base}/sitemap.xml\n'
+    )
+    return Response(body, mimetype='text/plain; charset=utf-8')
+
+
+@app.route('/sitemap.xml')
+def sitemap_xml():
+    base = _public_base_url()
+    parts = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ]
+    for endpoint, values, priority, freq in SITEMAP_PAGES:
+        loc = html_escape(base + url_for(endpoint, **values), quote=True)
+        parts.append(
+            f'<url><loc>{loc}</loc><changefreq>{freq}</changefreq><priority>{priority}</priority></url>'
+        )
+    parts.append('</urlset>')
+    return Response('\n'.join(parts), mimetype='application/xml; charset=utf-8')
 
 # Модели
 
@@ -2834,8 +2934,9 @@ with app.app_context():
                 db.session.commit()
                 print(f"Активирована задача недели (все задачи решены): {first_task.title}")
     
-    # Запуск планировщика задач: только один живой экземпляр (через распределённый лок)
-    if not scheduler.running and _scheduler_try_acquire_lock():
+    # Запуск планировщика задач: только один живой экземпляр (через распределённый лок).
+    # VALERA_SKIP_SCHEDULER=1 — вспомогательные процессы (боты) не забирают этот лок.
+    if os.environ.get('VALERA_SKIP_SCHEDULER') != '1' and not scheduler.running and _scheduler_try_acquire_lock():
         scheduler.start()
         
         # Проверяем, не пропущена ли дата обновления задачи
@@ -3657,6 +3758,7 @@ def _get_ability_bonuses(user_id):
             'damage_pct': 0.0, 'defense_pct': 0.0,
             'xp_reward_pct': 0.0, 'nums_reward_pct': 0.0,
             'pvp_damage_pct': 0.0, 'pvp_damage_add': 0, 'pvp_hp_add': 0,
+            'pvp_hp_pct': 0.0,
         }
 
 
@@ -8997,10 +9099,11 @@ def _pvp_duel_damage(attacker, defender):
 
 
 def _pvp_max_health(user):
-    """Макс. HP в дуэли с учётом умений."""
+    """Макс. HP в дуэли: база от уровня, процент умений, затем плоская прибавка."""
     base = PVP_HEALTH_PER_LEVEL * (user.level or 1)
     ab = _get_ability_bonuses(user.id)
-    return base + int(ab.get('pvp_hp_add', 0) or 0)
+    pct = float(ab.get('pvp_hp_pct', 0) or 0)
+    return int(round(base * (1 + pct / 100.0))) + int(ab.get('pvp_hp_add', 0) or 0)
 
 
 @app.route('/pvp-duel/<int:duel_id>')
@@ -10050,12 +10153,105 @@ def shutdown_scheduler(exception):
     pass  # Планировщик будет работать в фоне
 
 
+def _pid_alive(pid):
+    if os.name == 'nt':
+        import ctypes
+        handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, int(pid))
+        if handle:
+            ctypes.windll.kernel32.CloseHandle(handle)
+            return True
+        return False
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    return True
+
+
+def _territory_bot_pids():
+    """Уже запущенные territory_bots.py — чтобы клан не играл в двух копиях."""
+    if os.name != 'nt':
+        return []
+    import subprocess
+    try:
+        out = subprocess.check_output(
+            [
+                'powershell', '-NoProfile', '-Command',
+                "Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | "
+                "Where-Object { $_.CommandLine -match 'territory_bots\\.py' } | "
+                "ForEach-Object { $_.ProcessId }",
+            ],
+            text=True,
+            errors='replace',
+            timeout=20,
+        )
+    except Exception:
+        return []
+    return [int(line) for line in out.splitlines() if line.strip().isdigit()]
+
+
+def _stop_territory_bots(proc=None):
+    import signal
+    import time
+    pids = set(_territory_bot_pids())
+    if proc is not None and proc.poll() is None:
+        pids.add(proc.pid)
+    for pid in pids:
+        if pid == os.getpid():
+            continue
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            pass
+    deadline = time.time() + 8
+    while time.time() < deadline and any(_pid_alive(pid) for pid in pids):
+        time.sleep(0.2)
+    pid_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'territory_bots.pid')
+    try:
+        os.remove(pid_path)
+    except OSError:
+        pass
+
+
+def _start_territory_bots():
+    """Клан играет, пока живёт процесс, который слушает сайт.
+
+    debug-релоадер сначала поднимает родителя, потом дочерний процесс.
+    Боты нужны только в дочернем (WERKZEUG_RUN_MAIN): иначе после
+    перезагрузки кода останется вторая копия клана.
+    VALERA_SKIP_BOTS=1 — запустить сайт без ботов.
+    """
+    if os.environ.get('VALERA_SKIP_BOTS') == '1':
+        return None
+    if os.environ.get('WERKZEUG_RUN_MAIN') != 'true':
+        return None
+    import subprocess
+    import sys
+    _stop_territory_bots()
+    root = os.path.dirname(os.path.abspath(__file__))
+    script = os.path.join(root, 'territory_bots.py')
+    env = os.environ.copy()
+    env['VALERA_SKIP_SCHEDULER'] = '1'
+    env['PYTHONUNBUFFERED'] = '1'
+    env['PYTHONIOENCODING'] = 'utf-8'
+    proc = subprocess.Popen([sys.executable, '-u', script], cwd=root, env=env)
+    try:
+        with open(os.path.join(root, 'territory_bots.pid'), 'w', encoding='utf-8') as fh:
+            fh.write(str(proc.pid))
+    except OSError:
+        pass
+    print(f'Боты клана «Северный двор» запущены, pid {proc.pid}. Их ходы пишутся в это же окно.')
+    return proc
+
+
 if __name__ == '__main__':
     with app.app_context():
         ensure_database_tables()
+    bots = _start_territory_bots()
     try:
         app.run(debug=True)
     finally:
+        _stop_territory_bots(bots)
         # Останавливаем планировщик при завершении приложения
         if scheduler.running:
             scheduler.shutdown()

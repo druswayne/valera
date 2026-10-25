@@ -8,9 +8,11 @@ import sys
 ABILITY_MIN_LEVEL = 5
 ABILITY_POINTS_FIRST_LEVEL = 5
 ABILITY_POINTS_INTERVAL = 5
+# Полное дерево одного класса. Дальше очки не копятся.
+ABILITY_POINTS_CAP = 21
 
-TIER_LABELS = {1: 'I', 2: 'II', 3: 'III'}
-TIER_TITLES = {1: 'Основа', 2: 'Развитие', 3: 'Мастерство'}
+TIER_LABELS = {1: 'I', 2: 'II', 3: 'III', 4: 'IV'}
+TIER_TITLES = {1: 'Основа', 2: 'Развитие', 3: 'Мастерство', 4: 'Предел'}
 SLOT_ORDER = {'left': 0, 'center': 1, 'right': 2}
 
 
@@ -53,7 +55,7 @@ ABILITIES = {
         'description': 'Плоский урон к атаке.',
         'max_rank': 2, 'cost_per_rank': 1, 'min_level': 1,
         'requires': [{'code': 'w_blade', 'rank': 2}],
-        'tier': 2, 'slot': 'left',
+        'tier': 2, 'slot': 'left', 'path_name': 'Сила',
         'bonuses': {'damage_add': 2}, 'bonus_text': '+2 к атаке за ранг',
     },
     'w_fury': {
@@ -61,7 +63,7 @@ ABILITIES = {
         'description': 'Процентный урон при захвате.',
         'max_rank': 2, 'cost_per_rank': 1, 'min_level': 1,
         'requires': [{'code': 'w_blade', 'rank': 2}],
-        'tier': 2, 'slot': 'right',
+        'tier': 2, 'slot': 'right', 'path_name': 'Ярость',
         'bonuses': {'damage_pct': 4}, 'bonus_text': '+4% к урону за ранг',
     },
     'w_rampage': {
@@ -69,7 +71,7 @@ ABILITIES = {
         'description': 'Мощный финальный урон (путь силы).',
         'max_rank': 1, 'cost_per_rank': 2, 'min_level': 1,
         'requires': [{'code': 'w_cleave', 'rank': 2}],
-        'tier': 3, 'slot': 'left',
+        'tier': 3, 'slot': 'left', 'path_name': 'Сила',
         'bonuses': {'damage_pct': 8}, 'bonus_text': '+8% к урону',
     },
     'w_berserk': {
@@ -77,7 +79,7 @@ ABILITIES = {
         'description': 'Финальный урон и плоская атака (путь ярости).',
         'max_rank': 1, 'cost_per_rank': 2, 'min_level': 1,
         'requires': [{'code': 'w_fury', 'rank': 2}],
-        'tier': 3, 'slot': 'right',
+        'tier': 3, 'slot': 'right', 'path_name': 'Ярость',
         'bonuses': {'damage_pct': 5, 'damage_add': 3}, 'bonus_text': '+5% урона и +3 атаки',
     },
     # --- Страж ---
@@ -93,7 +95,7 @@ ABILITIES = {
         'description': 'Плоская защита.',
         'max_rank': 2, 'cost_per_rank': 1, 'min_level': 1,
         'requires': [{'code': 'g_shield', 'rank': 2}],
-        'tier': 2, 'slot': 'left',
+        'tier': 2, 'slot': 'left', 'path_name': 'Броня',
         'bonuses': {'defense_add': 2}, 'bonus_text': '+2 к защите за ранг',
     },
     'g_ward': {
@@ -101,7 +103,7 @@ ABILITIES = {
         'description': 'Процентная защита территории.',
         'max_rank': 2, 'cost_per_rank': 1, 'min_level': 1,
         'requires': [{'code': 'g_shield', 'rank': 2}],
-        'tier': 2, 'slot': 'right',
+        'tier': 2, 'slot': 'right', 'path_name': 'Оберег',
         'bonuses': {'defense_pct': 4}, 'bonus_text': '+4% к защите за ранг',
     },
     'g_aegis': {
@@ -109,7 +111,7 @@ ABILITIES = {
         'description': 'Сильная защита (путь брони).',
         'max_rank': 1, 'cost_per_rank': 2, 'min_level': 1,
         'requires': [{'code': 'g_wall', 'rank': 2}],
-        'tier': 3, 'slot': 'left',
+        'tier': 3, 'slot': 'left', 'path_name': 'Броня',
         'bonuses': {'defense_pct': 8}, 'bonus_text': '+8% к защите',
     },
     'g_bastion': {
@@ -117,7 +119,7 @@ ABILITIES = {
         'description': 'Защита и плоская броня (путь оберега).',
         'max_rank': 1, 'cost_per_rank': 2, 'min_level': 1,
         'requires': [{'code': 'g_ward', 'rank': 2}],
-        'tier': 3, 'slot': 'right',
+        'tier': 3, 'slot': 'right', 'path_name': 'Оберег',
         'bonuses': {'defense_pct': 5, 'defense_add': 3}, 'bonus_text': '+5% защиты и +3 брони',
     },
     # --- Мудрец ---
@@ -133,7 +135,7 @@ ABILITIES = {
         'description': 'Больше нумов за ответы.',
         'max_rank': 2, 'cost_per_rank': 1, 'min_level': 1,
         'requires': [{'code': 's_study', 'rank': 2}],
-        'tier': 2, 'slot': 'left',
+        'tier': 2, 'slot': 'left', 'path_name': 'Торговец',
         'bonuses': {'nums_reward_pct': 4}, 'bonus_text': '+4% к нумам за ранг',
     },
     's_focus': {
@@ -141,7 +143,7 @@ ABILITIES = {
         'description': 'Максимальный запас энергии.',
         'max_rank': 2, 'cost_per_rank': 1, 'min_level': 1,
         'requires': [{'code': 's_study', 'rank': 2}],
-        'tier': 2, 'slot': 'right',
+        'tier': 2, 'slot': 'right', 'path_name': 'Энергия',
         'bonuses': {'max_energy_add': 3}, 'bonus_text': '+3 к макс. энергии за ранг',
     },
     's_archive': {
@@ -149,7 +151,7 @@ ABILITIES = {
         'description': 'Опыт и нумы (путь торговца).',
         'max_rank': 1, 'cost_per_rank': 2, 'min_level': 1,
         'requires': [{'code': 's_greed', 'rank': 2}],
-        'tier': 3, 'slot': 'left',
+        'tier': 3, 'slot': 'left', 'path_name': 'Торговец',
         'bonuses': {'nums_reward_pct': 8, 'xp_reward_pct': 4}, 'bonus_text': '+8% нумов и +4% опыта',
     },
     's_flow': {
@@ -157,7 +159,7 @@ ABILITIES = {
         'description': 'Энергия и опыт (путь силы).',
         'max_rank': 1, 'cost_per_rank': 2, 'min_level': 1,
         'requires': [{'code': 's_focus', 'rank': 2}],
-        'tier': 3, 'slot': 'right',
+        'tier': 3, 'slot': 'right', 'path_name': 'Энергия',
         'bonuses': {'max_energy_add': 6, 'xp_reward_pct': 6}, 'bonus_text': '+6 энергии и +6% опыта',
     },
     # --- Тактик ---
@@ -173,7 +175,7 @@ ABILITIES = {
         'description': 'Урон при атаке чужих областей.',
         'max_rank': 2, 'cost_per_rank': 1, 'min_level': 1,
         'requires': [{'code': 't_leadership', 'rank': 2}],
-        'tier': 2, 'slot': 'left',
+        'tier': 2, 'slot': 'left', 'path_name': 'Натиск',
         'bonuses': {'damage_pct': 3}, 'bonus_text': '+3% к урону при атаке за ранг',
     },
     't_phalanx': {
@@ -181,7 +183,7 @@ ABILITIES = {
         'description': 'Защита при обороне своих областей.',
         'max_rank': 2, 'cost_per_rank': 1, 'min_level': 1,
         'requires': [{'code': 't_leadership', 'rank': 2}],
-        'tier': 2, 'slot': 'right',
+        'tier': 2, 'slot': 'right', 'path_name': 'Фаланга',
         'bonuses': {'defense_pct': 3}, 'bonus_text': '+3% к защите при обороне за ранг',
     },
     't_command': {
@@ -198,14 +200,15 @@ ABILITIES = {
         'description': 'Урон в PvP-дуэлях.',
         'max_rank': 3, 'cost_per_rank': 1, 'min_level': ABILITY_MIN_LEVEL, 'requires': [],
         'tier': 1, 'slot': 'center',
-        'bonuses': {'pvp_damage_pct': 5}, 'bonus_text': '+5% к PvP-урону за ранг',
+        'bonuses': {'pvp_damage_pct': 5, 'damage_pct': 1},
+        'bonus_text': '+5% к PvP-урону и +1% к урону на карте за ранг',
     },
     'd_endure': {
         'code': 'd_endure', 'name': 'Живучесть', 'branch': 'duelist', 'icon': '❤',
         'description': 'Здоровье в дуэлях.',
         'max_rank': 2, 'cost_per_rank': 1, 'min_level': ABILITY_MIN_LEVEL,
         'requires': [{'code': 'd_riposte', 'rank': 1}],
-        'tier': 2, 'slot': 'left',
+        'tier': 2, 'slot': 'left', 'path_name': 'Живучесть',
         'bonuses': {'pvp_hp_add': 10}, 'bonus_text': '+10 HP в дуэли за ранг',
     },
     'd_precision': {
@@ -213,7 +216,7 @@ ABILITIES = {
         'description': 'Плоский урон в PvP.',
         'max_rank': 2, 'cost_per_rank': 1, 'min_level': ABILITY_MIN_LEVEL,
         'requires': [{'code': 'd_riposte', 'rank': 2}],
-        'tier': 2, 'slot': 'right',
+        'tier': 2, 'slot': 'right', 'path_name': 'Точность',
         'bonuses': {'pvp_damage_add': 2}, 'bonus_text': '+2 к PvP-урону за ранг',
     },
     'd_finisher': {
@@ -221,7 +224,7 @@ ABILITIES = {
         'description': 'Мощный PvP-урон (путь живучести).',
         'max_rank': 1, 'cost_per_rank': 2, 'min_level': ABILITY_MIN_LEVEL,
         'requires': [{'code': 'd_endure', 'rank': 2}, {'code': 'd_riposte', 'rank': 3}],
-        'tier': 3, 'slot': 'left',
+        'tier': 3, 'slot': 'left', 'path_name': 'Живучесть',
         'bonuses': {'pvp_damage_add': 5, 'pvp_hp_add': 15}, 'bonus_text': '+5 урона и +15 HP',
     },
     'd_lethal': {
@@ -229,8 +232,81 @@ ABILITIES = {
         'description': 'Максимальный PvP-урон (путь точности).',
         'max_rank': 1, 'cost_per_rank': 2, 'min_level': ABILITY_MIN_LEVEL,
         'requires': [{'code': 'd_precision', 'rank': 2}, {'code': 'd_riposte', 'rank': 3}],
-        'tier': 3, 'slot': 'right',
+        'tier': 3, 'slot': 'right', 'path_name': 'Точность',
         'bonuses': {'pvp_damage_pct': 12, 'pvp_damage_add': 3}, 'bonus_text': '+12% и +3 к PvP-урону',
+    },
+    # --- Ярус IV: длинный хвост, чтобы очки не обнулялись после 55 уровня ---
+    'w_edge': {
+        'code': 'w_edge', 'name': 'Отточенное лезвие', 'branch': 'warrior', 'icon': '⚔',
+        'description': 'Дальняя прокачка пути силы. Процент урона растёт вместе с атакой.',
+        'max_rank': 5, 'cost_per_rank': 1, 'min_level': 1,
+        'requires': [{'code': 'w_rampage', 'rank': 1}],
+        'tier': 4, 'slot': 'left', 'path_name': 'Сила',
+        'bonuses': {'damage_pct': 2}, 'bonus_text': '+2% к урону за ранг',
+    },
+    'w_blood': {
+        'code': 'w_blood', 'name': 'Кровавый раж', 'branch': 'warrior', 'icon': '🔥',
+        'description': 'Дальняя прокачка пути ярости.',
+        'max_rank': 5, 'cost_per_rank': 1, 'min_level': 1,
+        'requires': [{'code': 'w_berserk', 'rank': 1}],
+        'tier': 4, 'slot': 'right', 'path_name': 'Ярость',
+        'bonuses': {'damage_pct': 2}, 'bonus_text': '+2% к урону за ранг',
+    },
+    'g_bulwark': {
+        'code': 'g_bulwark', 'name': 'Неприступность', 'branch': 'guardian', 'icon': '🛡',
+        'description': 'Дальняя прокачка пути брони.',
+        'max_rank': 5, 'cost_per_rank': 1, 'min_level': 1,
+        'requires': [{'code': 'g_aegis', 'rank': 1}],
+        'tier': 4, 'slot': 'left', 'path_name': 'Броня',
+        'bonuses': {'defense_pct': 2}, 'bonus_text': '+2% к защите за ранг',
+    },
+    'g_citadel': {
+        'code': 'g_citadel', 'name': 'Цитадель', 'branch': 'guardian', 'icon': '🏰',
+        'description': 'Дальняя прокачка пути оберега.',
+        'max_rank': 5, 'cost_per_rank': 1, 'min_level': 1,
+        'requires': [{'code': 'g_bastion', 'rank': 1}],
+        'tier': 4, 'slot': 'right', 'path_name': 'Оберег',
+        'bonuses': {'defense_pct': 2}, 'bonus_text': '+2% к защите за ранг',
+    },
+    's_vault': {
+        'code': 's_vault', 'name': 'Казна', 'branch': 'sage', 'icon': '💰',
+        'description': 'Дальняя прокачка пути торговца: больше нумов за ответы.',
+        'max_rank': 5, 'cost_per_rank': 1, 'min_level': 1,
+        'requires': [{'code': 's_archive', 'rank': 1}],
+        'tier': 4, 'slot': 'left', 'path_name': 'Торговец',
+        'bonuses': {'nums_reward_pct': 2}, 'bonus_text': '+2% к нумам за ранг',
+    },
+    's_well': {
+        'code': 's_well', 'name': 'Родник', 'branch': 'sage', 'icon': '⚡',
+        'description': 'Дальняя прокачка пути энергии.',
+        'max_rank': 5, 'cost_per_rank': 1, 'min_level': 1,
+        'requires': [{'code': 's_flow', 'rank': 1}],
+        'tier': 4, 'slot': 'right', 'path_name': 'Энергия',
+        'bonuses': {'max_energy_add': 2}, 'bonus_text': '+2 к макс. энергии за ранг',
+    },
+    't_doctrine': {
+        'code': 't_doctrine', 'name': 'Доктрина', 'branch': 'tactician', 'icon': '📜',
+        'description': 'Общая школа атаки и обороны. Открывается после командования.',
+        'max_rank': 5, 'cost_per_rank': 2, 'min_level': 1,
+        'requires': [{'code': 't_command', 'rank': 2}],
+        'tier': 4, 'slot': 'center',
+        'bonuses': {'damage_pct': 1, 'defense_pct': 1}, 'bonus_text': '+1% к урону и защите за ранг',
+    },
+    'd_temper': {
+        'code': 'd_temper', 'name': 'Закалка', 'branch': 'duelist', 'icon': '❤',
+        'description': 'Дальняя прокачка живучести: запас здоровья в дуэли растёт с уровнем.',
+        'max_rank': 5, 'cost_per_rank': 1, 'min_level': ABILITY_MIN_LEVEL,
+        'requires': [{'code': 'd_finisher', 'rank': 1}],
+        'tier': 4, 'slot': 'left', 'path_name': 'Живучесть',
+        'bonuses': {'pvp_hp_pct': 3}, 'bonus_text': '+3% HP в дуэли за ранг',
+    },
+    'd_execution': {
+        'code': 'd_execution', 'name': 'Казнь', 'branch': 'duelist', 'icon': '💀',
+        'description': 'Дальняя прокачка точности: процент урона в дуэли.',
+        'max_rank': 5, 'cost_per_rank': 1, 'min_level': ABILITY_MIN_LEVEL,
+        'requires': [{'code': 'd_lethal', 'rank': 1}],
+        'tier': 4, 'slot': 'right', 'path_name': 'Точность',
+        'bonuses': {'pvp_damage_pct': 2}, 'bonus_text': '+2% к PvP-урону за ранг',
     },
 }
 
@@ -243,7 +319,8 @@ def ability_points_total_for_level(level):
     level = max(1, int(level or 1))
     if level < ABILITY_POINTS_FIRST_LEVEL:
         return 0
-    return 1 + (level - ABILITY_POINTS_FIRST_LEVEL) // ABILITY_POINTS_INTERVAL
+    raw = 1 + (level - ABILITY_POINTS_FIRST_LEVEL) // ABILITY_POINTS_INTERVAL
+    return min(ABILITY_POINTS_CAP, raw)
 
 
 def _empty_bonuses():
@@ -252,7 +329,68 @@ def _empty_bonuses():
         'damage_pct': 0.0, 'defense_pct': 0.0,
         'xp_reward_pct': 0.0, 'nums_reward_pct': 0.0,
         'pvp_damage_pct': 0.0, 'pvp_damage_add': 0, 'pvp_hp_add': 0,
+        'pvp_hp_pct': 0.0,
     }
+
+
+_BONUS_LABELS = (
+    ('damage_pct', 'урон на карте', True),
+    ('damage_add', 'атака', False),
+    ('defense_pct', 'защита на карте', True),
+    ('defense_add', 'защита', False),
+    ('max_energy_add', 'макс. энергия', False),
+    ('xp_reward_pct', 'опыт', True),
+    ('nums_reward_pct', 'нумы', True),
+    ('pvp_damage_pct', 'PvP-урон', True),
+    ('pvp_damage_add', 'PvP-урон', False),
+    ('pvp_hp_pct', 'HP в дуэли', True),
+    ('pvp_hp_add', 'HP в дуэли', False),
+)
+
+
+def _fmt_bonus_number(val):
+    number = float(val or 0)
+    if abs(number - round(number)) < 1e-6:
+        return str(int(round(number)))
+    return ('%g' % number)
+
+
+def bonus_parts(totals):
+    """Короткие строки вида «+12% урон на карте» для уже посчитанных сумм."""
+    parts = []
+    if not totals:
+        return parts
+    for key, label, is_pct in _BONUS_LABELS:
+        val = totals.get(key) or 0
+        if not val:
+            continue
+        if is_pct:
+            parts.append('+' + _fmt_bonus_number(val) + '% ' + label)
+        else:
+            parts.append('+' + _fmt_bonus_number(val) + ' ' + label)
+    return parts
+
+
+def current_bonus_text(ability, rank):
+    rank = int(rank or 0)
+    if rank <= 0 or not ability:
+        return ''
+    totals = {}
+    for key, per in (ability.get('bonuses') or {}).items():
+        if isinstance(per, int) and not isinstance(per, bool):
+            totals[key] = int(per) * rank
+        else:
+            totals[key] = float(per) * rank
+    return ', '.join(bonus_parts(totals))
+
+
+def branch_ceiling_parts(branch_id):
+    ranks = {
+        code: int(ab.get('max_rank') or 1)
+        for code, ab in ABILITIES.items()
+        if ab.get('branch') == branch_id
+    }
+    return bonus_parts(aggregate_ability_bonuses(ranks=ranks, chosen_class=branch_id))
 
 
 def get_user_ability_ranks(user_id):
@@ -430,6 +568,8 @@ def ability_node_state(user, ability_code, ranks=None, chosen_class=None):
             'slot': ability.get('slot', 'center') or 'center',
             'tier_label': TIER_LABELS.get(int(ability.get('tier', 1) or 1), ''),
             'tier_title': TIER_TITLES.get(int(ability.get('tier', 1) or 1), ''),
+            'path_name': ability.get('path_name') or '',
+            'current_bonus_text': current_bonus_text(ability, rank),
             'status': 'foreign',
             'status_label': 'Другой класс',
             'lock_reason': 'Выбран другой класс',
@@ -440,7 +580,7 @@ def ability_node_state(user, ability_code, ranks=None, chosen_class=None):
         min_lvl = int(ability.get('min_level', 1) or 1)
         lock_reason = None
         if branch == 'duelist' and (user.level or 1) < ABILITY_MIN_LEVEL:
-            status = 'locked'
+            status = 'preview'
             lock_reason = f'Класс доступен с {ABILITY_MIN_LEVEL} уровня'
         else:
             status = 'preview'
@@ -462,6 +602,8 @@ def ability_node_state(user, ability_code, ranks=None, chosen_class=None):
             'slot': ability.get('slot', 'center') or 'center',
             'tier_label': TIER_LABELS.get(int(ability.get('tier', 1) or 1), ''),
             'tier_title': TIER_TITLES.get(int(ability.get('tier', 1) or 1), ''),
+            'path_name': ability.get('path_name') or '',
+            'current_bonus_text': '',
             'status': status,
             'status_label': 'Превью' if status == 'preview' else 'Заблокировано',
             'lock_reason': lock_reason,
@@ -513,6 +655,8 @@ def ability_node_state(user, ability_code, ranks=None, chosen_class=None):
         'slot': ability.get('slot', 'center') or 'center',
         'tier_label': TIER_LABELS.get(int(ability.get('tier', 1) or 1), ''),
         'tier_title': TIER_TITLES.get(int(ability.get('tier', 1) or 1), ''),
+        'path_name': ability.get('path_name') or '',
+        'current_bonus_text': current_bonus_text(ability, rank),
         'status': status,
         'status_label': status_labels.get(status, ''),
         'lock_reason': lock_reason,
@@ -532,6 +676,7 @@ def get_abilities_payload(user):
     branch_meta = []
     for b in BRANCHES:
         meta = dict(b)
+        meta['ceiling'] = branch_ceiling_parts(b['id'])
         if not chosen:
             meta['state'] = 'selectable'
             if b['id'] == 'duelist' and (user.level or 1) < ABILITY_MIN_LEVEL:
@@ -554,6 +699,7 @@ def get_abilities_payload(user):
         'ability_points_total': ability_points_total_for_level(user.level or 1),
         'ability_points_spent': ability_points_spent(ranks=ranks, chosen_class=chosen),
         'ability_points_available': ability_points_available(user),
+        'ability_points_cap': ABILITY_POINTS_CAP,
         'bonuses_summary': bonuses,
         'min_level': ABILITY_MIN_LEVEL,
     }

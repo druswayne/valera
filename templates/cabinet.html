@@ -1011,7 +1011,7 @@ body:has(.cabinet-page) {
     width: min(540px, 100%);
 }
 .cabinet-section--modal-host.skills-section .cabinet-section-panel.skills-panel--wide {
-    width: min(calc(100vw - 24px), 1080px);
+    width: min(calc(100vw - 24px), 760px);
 }
 .cabinet-section-panel--wide {
     width: min(760px, 100%);
@@ -1241,6 +1241,58 @@ body:has(.cabinet-page) {
     color: #b8a088;
 }
 .abilities-scroll-hint { display: none; }
+.abilities-picker {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 8px;
+    margin: 0 0 12px;
+}
+.abilities-picker-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-height: 112px;
+    padding: 10px 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(92,64,51,0.75);
+    background: linear-gradient(180deg, rgba(30,20,12,0.7) 0%, rgba(20,12,6,0.45) 100%);
+    color: #d8c8a8;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+}
+.abilities-picker-card:hover {
+    border-color: color-mix(in srgb, var(--sk-color, #d4a84b) 55%, #5c4033);
+}
+.abilities-picker-card--active {
+    border-color: var(--sk-color, #e8c86a);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--sk-color, #e8c86a) 35%, transparent);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--sk-color, #d4a84b) 16%, rgba(30,20,12,0.8)) 0%, rgba(20,12,6,0.55) 100%);
+}
+.abilities-picker-card--locked { opacity: 0.55; }
+.abilities-picker-icon { font-size: 1.25rem; line-height: 1; }
+.abilities-picker-name {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.86rem;
+    font-weight: 700;
+    color: var(--sk-color, #e8c86a);
+}
+.abilities-picker-desc {
+    font-size: 0.72rem;
+    line-height: 1.35;
+    color: #9a8878;
+}
+.abilities-picker-peak {
+    margin-top: auto;
+    font-size: 0.68rem;
+    line-height: 1.35;
+    color: #d8c8a8;
+}
+.abilities-picker-lock {
+    font-size: 0.66rem;
+    color: #c45a4a;
+}
 .abilities-legend {
     display: flex;
     flex-wrap: wrap;
@@ -1414,9 +1466,8 @@ body:has(.cabinet-page) {
 }
 .abilities-tree {
     display: grid;
-    grid-template-columns: repeat(5, 272px);
-    width: max-content;
-    min-width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
     gap: 14px;
     align-items: stretch;
     padding-bottom: 2px;
@@ -1424,8 +1475,8 @@ body:has(.cabinet-page) {
 .abilities-tree.abilities-tree--single {
     grid-template-columns: minmax(0, 1fr);
     width: 100%;
-    max-width: 340px;
-    margin: 0 auto;
+    max-width: none;
+    margin: 0;
 }
 .abilities-tree.abilities-tree--single .abilities-branch {
     width: 100%;
@@ -1435,8 +1486,8 @@ body:has(.cabinet-page) {
     --sk-color: #d4a84b;
     display: flex;
     flex-direction: column;
-    width: 272px;
-    min-width: 272px;
+    width: 100%;
+    min-width: 0;
     flex-shrink: 0;
     border-radius: 12px;
     border: 1px solid rgba(92,64,51,0.75);
@@ -1473,36 +1524,31 @@ body:has(.cabinet-page) {
     padding: 6px 10px 12px;
 }
 .sk-tier {
-    display: grid;
-    grid-template-columns: 28px 1fr;
-    gap: 6px;
-    align-items: start;
-}
-.sk-tier-side {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    padding-top: 14px;
-    align-self: start;
+    gap: 4px;
+    align-items: stretch;
+}
+.sk-tier-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 8px 2px 0;
 }
 .sk-tier-roman {
     font-family: 'Cinzel', Georgia, serif;
-    font-size: 0.62rem;
+    font-size: 0.78rem;
     font-weight: 700;
     color: var(--sk-color);
-    opacity: 0.9;
+    opacity: 0.95;
     line-height: 1;
 }
 .sk-tier-name {
-    margin-top: 2px;
-    font-size: 0.52rem;
-    line-height: 1.15;
-    color: #7a6a5a;
-    text-align: center;
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    max-height: 52px;
-    overflow: hidden;
+    margin-top: 0;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    color: #9a8878;
+    text-align: left;
 }
 .sk-tier-main {
     display: flex;
@@ -1512,11 +1558,10 @@ body:has(.cabinet-page) {
     width: 100%;
 }
 .sk-tier-hint {
-    text-align: center;
-    font-size: 0.58rem;
-    color: #7a6a5a;
+    text-align: left;
+    font-size: 0.75rem;
+    color: #9a8878;
     margin: 0 0 6px;
-    font-style: italic;
     line-height: 1.35;
 }
 .sk-link {
@@ -1577,6 +1622,18 @@ body:has(.cabinet-page) {
 .sk-link--merge .sk-link-stem {
     width: 2px;
     height: 12px;
+    background: color-mix(in srgb, var(--sk-color) 45%, #5c4033);
+}
+.sk-link--parallel .sk-link-legs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 88%;
+    max-width: 420px;
+}
+.sk-link--parallel .sk-link-leg {
+    justify-self: center;
+    width: 2px;
+    height: 16px;
     background: color-mix(in srgb, var(--sk-color) 45%, #5c4033);
 }
 .sk-tier-nodes {
@@ -1713,23 +1770,30 @@ body:has(.cabinet-page) {
 .sk-node--locked .sk-node-cost {
     color: #4a4845;
 }
-.sk-node--foreign .sk-node-orb,
-.sk-node--preview .sk-node-orb {
+.sk-node--foreign .sk-node-orb {
     opacity: 0.42;
     filter: grayscale(0.92) brightness(0.72);
     border-color: #4a4540;
     background: radial-gradient(circle at 35% 30%, #3a3835 0%, #1e1c1a 70%);
     box-shadow: inset 0 2px 6px rgba(0,0,0,0.5);
 }
-.sk-node--foreign .sk-node-title,
-.sk-node--preview .sk-node-title { color: #5c5650; }
-.sk-node--foreign .sk-node-card,
-.sk-node--preview .sk-node-card {
+.sk-node--preview .sk-node-orb {
+    opacity: 1;
+    filter: none;
+    border-color: color-mix(in srgb, var(--sk-color) 45%, #5c4033);
+}
+.sk-node--foreign .sk-node-title { color: #5c5650; }
+.sk-node--preview .sk-node-title { color: #e8dcc8; }
+.sk-node--foreign .sk-node-card {
     border-color: rgba(70,68,64,0.55);
     background: rgba(24,22,20,0.55);
 }
-.sk-node--foreign .sk-node-bonus,
-.sk-node--preview .sk-node-bonus { color: #5a5550; }
+.sk-node--preview .sk-node-card {
+    border-color: rgba(92,64,51,0.65);
+    background: rgba(20,12,6,0.42);
+}
+.sk-node--foreign .sk-node-bonus { color: #5a5550; }
+.sk-node--preview .sk-node-bonus { color: #d8c8a8; }
 .sk-node--foreign .sk-node-upgrade,
 .sk-node--preview .sk-node-upgrade { opacity: 0.3; }
 .sk-node-status--foreign {
@@ -1871,10 +1935,18 @@ body:has(.cabinet-page) {
     border-color: var(--sk-color);
     box-shadow: 0 0 4px color-mix(in srgb, var(--sk-color) 50%, transparent);
 }
+.sk-node-path {
+    margin-top: 4px;
+    font-size: 0.66rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--sk-color);
+    opacity: 0.85;
+}
 .sk-node-title {
-    margin-top: 5px;
+    margin-top: 4px;
     font-family: 'Cinzel', Georgia, serif;
-    font-size: 0.78rem;
+    font-size: 0.92rem;
     font-weight: 700;
     color: #e8dcc8;
     text-align: center;
@@ -1882,7 +1954,6 @@ body:has(.cabinet-page) {
     max-width: 100%;
     word-wrap: break-word;
     overflow-wrap: anywhere;
-    hyphens: auto;
 }
 .sk-node-card {
     width: 100%;
@@ -1897,18 +1968,29 @@ body:has(.cabinet-page) {
     flex-direction: column;
 }
 .sk-node-bonus {
-    font-size: 0.72rem;
+    font-size: 0.84rem;
     line-height: 1.4;
-    color: #9a8878;
+    color: #d8c8a8;
     word-wrap: break-word;
     overflow-wrap: anywhere;
 }
+.sk-node-now {
+    margin-top: 4px;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: #b8e8c8;
+}
 .sk-node-lock {
     margin-top: 4px;
-    font-size: 0.66rem;
-    line-height: 1.3;
-    color: #8a6058;
-    min-height: 2.6em;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: #c4a098;
+}
+.sk-node-done {
+    margin-top: 8px;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.75rem;
+    color: #b8e8c8;
 }
 .sk-node--locked .sk-node-lock {
     color: #6a5048;
@@ -1946,6 +2028,13 @@ body:has(.cabinet-page) {
     font-size: 0.64rem;
     color: #8a7868;
 }
+.abilities-footer[hidden],
+.abilities-bonuses-summary[hidden],
+.abilities-legend[hidden],
+.abilities-class-banner[hidden],
+.abilities-scroll-bar[hidden] {
+    display: none !important;
+}
 .abilities-footer {
     display: flex;
     align-items: center;
@@ -1957,16 +2046,30 @@ body:has(.cabinet-page) {
     border-top: 1px solid rgba(92,64,51,0.55);
 }
 .abilities-bonuses-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
     margin-top: 10px;
-    padding: 10px 12px;
-    border-radius: 8px;
-    border: 1px solid rgba(92,64,51,0.55);
-    background: rgba(20,12,6,0.35);
-    font-size: 0.72rem;
-    line-height: 1.45;
-    color: #9a8878;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: #d8c8a8;
 }
-.abilities-bonuses-summary strong { color: #d4a84b; }
+.abilities-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(212,168,75,0.35);
+    background: rgba(212,168,75,0.1);
+    color: #e8dcc8;
+}
+.abilities-points-cap {
+    color: #9a8878;
+    font-size: 0.85rem;
+}
 .abilities-loading {
     text-align: center;
     padding: 24px 12px;
@@ -3261,50 +3364,24 @@ body.cabinet-section-modal-open { overflow: hidden; }
     .abilities-intro { font-size: 0.88rem; }
     .abilities-class-banner { font-size: 0.86rem; }
     .abilities-tree-wrap {
-        margin: 0 -4px;
-        padding: 2px 4px 14px;
+        margin: 0;
+        padding: 2px 0 14px;
     }
-    .abilities-tree {
-        grid-template-columns: repeat(5, min(calc(100vw - 56px), 272px));
-        gap: 12px;
-    }
+    .abilities-picker { grid-template-columns: 1fr 1fr; }
+    .abilities-tree,
     .abilities-tree.abilities-tree--single {
         grid-template-columns: minmax(0, 1fr);
         max-width: 100%;
         margin: 0;
     }
-    .abilities-branch {
-        width: min(calc(100vw - 56px), 272px);
-        min-width: min(calc(100vw - 56px), 272px);
-    }
+    .abilities-branch,
     .abilities-tree.abilities-tree--single .abilities-branch {
         width: 100%;
         min-width: 0;
     }
     .abilities-branch-body { padding: 8px 10px 14px; }
-    .sk-tier-nodes--split {
-        grid-template-columns: 1fr 1fr;
-        gap: 8px;
-    }
-    .sk-tier-hint { font-size: 0.62rem; margin-bottom: 8px; }
-    .sk-tier {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-    }
-    .sk-tier-side {
-        flex-direction: row;
-        justify-content: flex-start;
-        align-items: center;
-        gap: 8px;
-        padding-top: 0;
-    }
-    .sk-tier-name {
-        writing-mode: horizontal-tb;
-        transform: none;
-        max-height: none;
-        margin-top: 0;
-    }
+    .sk-tier-hint { font-size: 0.75rem; margin-bottom: 8px; }
+    .sk-tier-nodes--split { grid-template-columns: 1fr; }
     .sk-node { max-width: none; }
     .achievements-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .achievement-card { min-height: 136px; padding: 10px 8px; }
@@ -3842,11 +3919,9 @@ body.cabinet-section-modal-open { overflow: hidden; }
             <div class="abilities-class-banner" id="abilitiesClassBanner" hidden></div>
             <div class="abilities-legend" id="abilitiesLegend" hidden>
                 <span class="abilities-legend-item abilities-legend-item--available"><i></i> Можно улучшить</span>
-                <span class="abilities-legend-item abilities-legend-item--progress"><i></i> В процессе</span>
-                <span class="abilities-legend-item abilities-legend-item--waiting"><i></i> Открыто, нет очков</span>
-                <span class="abilities-legend-item abilities-legend-item--locked"><i></i> Заблокировано</span>
-                <span class="abilities-legend-item abilities-legend-item--maxed"><i></i> Максимум</span>
-                <span class="abilities-legend-item abilities-legend-item--foreign" id="abilitiesLegendForeign" hidden><i></i> Другой класс</span>
+                <span class="abilities-legend-item abilities-legend-item--progress"><i></i> Уже вложено</span>
+                <span class="abilities-legend-item abilities-legend-item--locked"><i></i> Закрыто требованием</span>
+                <span class="abilities-legend-item abilities-legend-item--maxed"><i></i> Изучено</span>
             </div>
             <div class="abilities-scroll-bar" id="abilitiesScrollBar" hidden>
                 <button type="button" class="abilities-scroll-arrow" id="abilitiesScrollLeft" aria-label="Прокрутить влево">‹</button>
@@ -3860,6 +3935,7 @@ body.cabinet-section-modal-open { overflow: hidden; }
                 <div class="skills-points-badge">
                     <span>Очков умений</span>
                     <strong id="abilityPointsAvail">{{ ability_points_available or 0 }}</strong>
+                    <span class="abilities-points-cap" id="abilityPointsCap">/ 21</span>
                 </div>
             </div>
             <div class="abilities-bonuses-summary" id="abilitiesBonusesSummary" hidden></div>
@@ -5228,7 +5304,7 @@ body.cabinet-section-modal-open { overflow: hidden; }
         return skillState.damage !== savedState.damage || skillState.defense !== savedState.defense || skillState.energy !== savedState.energy;
     }
     function updateSkillUI() {
-        var baseDamage = 5, baseDefense = 5, baseEnergy = 10;
+        var baseDamage = 5, baseDefense = 5, baseEnergy = 15;
         document.getElementById('skillDamageVal').textContent = baseDamage + skillState.damage;
         document.getElementById('skillDefenseVal').textContent = baseDefense + skillState.defense;
         document.getElementById('skillEnergyVal').textContent = baseEnergy + skillState.energy;
@@ -5405,6 +5481,7 @@ body.cabinet-section-modal-open { overflow: hidden; }
     // --- Дерево умений ---
     var abilitiesLoaded = false;
     var abilitiesData = null;
+    var abilitiesPreviewBranch = null;
     var skillsPanel = document.getElementById('skillsSectionPanel');
     var abilitiesRoot = document.getElementById('abilitiesTreeRoot');
     var abilitiesFooter = document.getElementById('abilitiesFooter');
@@ -5448,18 +5525,21 @@ body.cabinet-section-modal-open { overflow: hidden; }
     function formatBonusesSummary(bonuses) {
         if (!bonuses) return '';
         var parts = [];
+        if (bonuses.damage_pct) parts.push('+' + bonuses.damage_pct + '% урон на карте');
         if (bonuses.damage_add) parts.push('+' + bonuses.damage_add + ' атака');
+        if (bonuses.defense_pct) parts.push('+' + bonuses.defense_pct + '% защита на карте');
         if (bonuses.defense_add) parts.push('+' + bonuses.defense_add + ' защита');
-        if (bonuses.max_energy_add) parts.push('+' + bonuses.max_energy_add + ' энергия');
-        if (bonuses.damage_pct) parts.push('+' + bonuses.damage_pct + '% урон');
-        if (bonuses.defense_pct) parts.push('+' + bonuses.defense_pct + '% защита');
+        if (bonuses.max_energy_add) parts.push('+' + bonuses.max_energy_add + ' макс. энергия');
         if (bonuses.xp_reward_pct) parts.push('+' + bonuses.xp_reward_pct + '% опыт');
         if (bonuses.nums_reward_pct) parts.push('+' + bonuses.nums_reward_pct + '% нумы');
         if (bonuses.pvp_damage_pct) parts.push('+' + bonuses.pvp_damage_pct + '% PvP-урон');
         if (bonuses.pvp_damage_add) parts.push('+' + bonuses.pvp_damage_add + ' PvP-урон');
+        if (bonuses.pvp_hp_pct) parts.push('+' + bonuses.pvp_hp_pct + '% HP в дуэли');
         if (bonuses.pvp_hp_add) parts.push('+' + bonuses.pvp_hp_add + ' HP в дуэли');
-        if (!parts.length) return 'Пока нет активных бонусов от умений.';
-        return '<strong>Активные бонусы:</strong> ' + parts.join(' · ');
+        if (!parts.length) return '<span class="abilities-chip">Пока нет бонусов от умений</span>';
+        return parts.map(function(part) {
+            return '<span class="abilities-chip">' + escapeHtml(part) + '</span>';
+        }).join('');
     }
 
     function renderNodePips(rank, maxRank) {
@@ -5479,30 +5559,36 @@ body.cabinet-section-modal-open { overflow: hidden; }
         html += '<div class="sk-node-orb" title="' + escapeHtml(node.description || node.name) + '">' + escapeHtml(node.icon || '★') + '</div>';
         html += '<div class="sk-node-rank-ring"></div>';
         html += '</div>';
-        html += renderNodePips(node.rank || 0, node.max_rank || 1);
-        html += '<div class="sk-node-title">' + escapeHtml(node.name) + '</div>';
-        if (node.status_label) {
-            html += '<span class="sk-node-status sk-node-status--' + escapeHtml(status) + '">' + escapeHtml(node.status_label) + '</span>';
-        } else {
-            html += '<span class="sk-node-status sk-node-status--spacer" aria-hidden="true">&nbsp;</span>';
+        if (node.path_name) {
+            html += '<div class="sk-node-path">' + escapeHtml(node.path_name) + '</div>';
         }
+        html += '<div class="sk-node-title">' + escapeHtml(node.name) + '</div>';
+        html += renderNodePips(node.rank || 0, node.max_rank || 1);
         html += '<div class="sk-node-card">';
         html += '<div class="sk-node-bonus">' + escapeHtml(node.bonus_text || '') + '</div>';
+        if (node.current_bonus_text) {
+            html += '<div class="sk-node-now">Сейчас: ' + escapeHtml(node.current_bonus_text) + '</div>';
+        }
         var lockText = '';
         if (status === 'locked' && node.requires_text) {
             lockText = node.requires_text;
-        } else if (node.lock_reason && status !== 'available' && status !== 'maxed') {
+        } else if (status === 'locked' && node.lock_reason) {
+            lockText = node.lock_reason;
+        } else if ((status === 'waiting' || status === 'progress') && node.lock_reason) {
             lockText = node.lock_reason;
         }
-        html += '<div class="sk-node-lock' + (lockText ? '' : ' sk-node-lock--placeholder') + '">' + (lockText ? escapeHtml(lockText) : '&nbsp;') + '</div>';
-        html += '<div class="sk-node-actions">';
-        if (status !== 'preview' && status !== 'foreign') {
+        if (lockText) html += '<div class="sk-node-lock">' + escapeHtml(lockText) + '</div>';
+        if (status === 'maxed') {
+            html += '<div class="sk-node-done">Изучено · ' + (node.rank || 0) + '/' + node.max_rank + '</div>';
+        } else if (status !== 'preview' && status !== 'foreign') {
+            html += '<div class="sk-node-actions">';
             html += '<button type="button" class="sk-node-upgrade" data-upgrade-ability="' + escapeHtml(node.code) + '"';
             if (!node.can_upgrade) html += ' disabled';
-            html += '>' + (status === 'maxed' ? 'Максимум' : 'Улучшить') + '</button>';
-            html += '<span class="sk-node-cost">' + node.cost_per_rank + ' оч. за ранг · ' + (node.rank || 0) + '/' + node.max_rank + '</span>';
+            html += '>Улучшить · ' + node.cost_per_rank + ' оч.</button>';
+            html += '<span class="sk-node-cost">' + (node.rank || 0) + ' / ' + node.max_rank + '</span>';
+            html += '</div>';
         }
-        html += '</div></div></div>';
+        html += '</div></div>';
         return html;
     }
 
@@ -5586,6 +5672,9 @@ body.cabinet-section-modal-open { overflow: hidden; }
         if (prevCount >= 2 && nextCount === 1) {
             return '<div class="sk-link sk-link--merge"><div class="sk-link-legs"><div class="sk-link-leg"></div><div class="sk-link-leg"></div></div><div class="sk-link-bar"></div><div class="sk-link-stem"></div></div>';
         }
+        if (prevCount >= 2 && nextCount >= 2) {
+            return '<div class="sk-link sk-link--parallel"><div class="sk-link-legs"><div class="sk-link-leg"></div><div class="sk-link-leg"></div></div></div>';
+        }
         return '<div class="sk-link sk-link--single"><div class="sk-link-stem"></div></div>';
     }
 
@@ -5605,27 +5694,97 @@ body.cabinet-section-modal-open { overflow: hidden; }
         });
     }
 
+    function renderPicker(branches) {
+        var html = '<div class="abilities-picker">';
+        branches.forEach(function(branch) {
+            var color = branch.color || branchColors[branch.id] || '#d4a84b';
+            var active = branch.id === abilitiesPreviewBranch ? ' abilities-picker-card--active' : '';
+            var locked = branch.state === 'locked' ? ' abilities-picker-card--locked' : '';
+            html += '<button type="button" class="abilities-picker-card' + active + locked + '" data-preview-class="' + escapeHtml(branch.id) + '" style="--sk-color:' + color + '">';
+            html += '<span class="abilities-picker-icon">' + escapeHtml(branch.icon || '') + '</span>';
+            html += '<span class="abilities-picker-name">' + escapeHtml(branch.name) + '</span>';
+            html += '<span class="abilities-picker-desc">' + escapeHtml(branch.description || '') + '</span>';
+            if (branch.ceiling && branch.ceiling.length) {
+                var peak = branch.ceiling.slice().sort(function(a, b) {
+                    var mapStat = function(text) { return String(text).indexOf('на карте') >= 0 ? 1 : 0; };
+                    return mapStat(a) - mapStat(b);
+                });
+                html += '<span class="abilities-picker-peak">' + escapeHtml(peak.slice(0, 3).join(' · ')) + '</span>';
+            }
+            if (branch.lock_reason) html += '<span class="abilities-picker-lock">' + escapeHtml(branch.lock_reason) + '</span>';
+            html += '</button>';
+        });
+        html += '</div>';
+        return html;
+    }
+
+    function renderBranchColumn(branch, nodes, classChosen) {
+        var color = branch.color || branchColors[branch.id] || '#d4a84b';
+        var tierGroups = groupBranchTiers(nodes || []);
+        var branchCls = 'abilities-branch';
+        if (branch.state === 'chosen') branchCls += ' abilities-branch--chosen';
+        else if (branch.state === 'selectable') branchCls += ' abilities-branch--selectable';
+        var html = '<div class="' + branchCls + '" style="--sk-color:' + color + '" data-branch-id="' + escapeHtml(branch.id) + '">';
+        html += '<div class="abilities-branch-header">';
+        html += '<span class="abilities-branch-name">' + escapeHtml(branch.icon || '') + ' ' + escapeHtml(branch.name) + '</span>';
+        html += '<span class="abilities-branch-desc">' + escapeHtml(branch.description || '') + '</span>';
+        if (!classChosen) {
+            if (branch.state === 'selectable') {
+                html += '<button type="button" class="abilities-choose-class-btn" data-choose-class="' + escapeHtml(branch.id) + '">Выбрать «' + escapeHtml(branch.name) + '»</button>';
+            } else if (branch.lock_reason) {
+                html += '<p class="abilities-branch-lock-note">' + escapeHtml(branch.lock_reason) + '</p>';
+            }
+        }
+        html += '</div><div class="abilities-branch-body">';
+        var prevCount = 0;
+        tierGroups.forEach(function(tierGroup, idx) {
+            if (idx > 0) html += renderConnector(prevCount, tierGroup.nodes.length);
+            var tierTitle = tierGroup.nodes[0] && tierGroup.nodes[0].tier_title ? tierGroup.nodes[0].tier_title : '';
+            var tierLabel = tierGroup.nodes[0] && tierGroup.nodes[0].tier_label ? tierGroup.nodes[0].tier_label : String(tierGroup.tier);
+            var layoutClass = tierNodesLayoutClass(tierGroup.nodes);
+            html += '<div class="sk-tier"><div class="sk-tier-head">';
+            html += '<span class="sk-tier-roman">' + escapeHtml(tierLabel) + '</span>';
+            if (tierTitle) html += '<span class="sk-tier-name">' + escapeHtml(tierTitle) + '</span>';
+            html += '</div><div class="sk-tier-main">';
+            if (layoutClass === 'sk-tier-nodes--split' && tierGroup.tier === 2) {
+                html += '<div class="sk-tier-hint">Две ветки. Первую можно закрыть раньше, вторую — ближе к потолку очков.</div>';
+            }
+            if (layoutClass === 'sk-tier-nodes--split' && tierGroup.tier === 4) {
+                html += '<div class="sk-tier-hint">Дальняя прокачка той же ветки.</div>';
+            }
+            if (tierGroup.tier === 4 && layoutClass !== 'sk-tier-nodes--split') {
+                html += '<div class="sk-tier-hint">Общий предел, когда обе ветки уже изучены.</div>';
+            }
+            html += '<div class="sk-tier-nodes ' + layoutClass + '">';
+            tierGroup.nodes.forEach(function(node) { html += renderSkNode(node); });
+            html += '</div></div></div>';
+            prevCount = tierGroup.nodes.length;
+        });
+        html += '</div></div>';
+        return html;
+    }
+
     function renderAbilitiesTree(data) {
         if (!abilitiesRoot || !data) return;
         abilitiesData = data;
         abilityPointsAvailable = data.ability_points_available || 0;
+        var cap = data.ability_points_cap || 21;
         var introEl = document.getElementById('abilitiesIntro');
         var bannerEl = document.getElementById('abilitiesClassBanner');
-        var legendForeign = document.getElementById('abilitiesLegendForeign');
+        var capEl = document.getElementById('abilityPointsCap');
+        if (capEl) capEl.textContent = '/ ' + cap;
 
         if (data.class_chosen) {
-            if (introEl) introEl.textContent = 'Ваш класс — ' + (data.chosen_class_name || '') + '. Ярко подсвечиваются умения, которые можно улучшить сейчас. На ярусе II выберите одну из двух веток развития.';
+            if (introEl) introEl.textContent = 'Светятся умения, которые можно взять сейчас. Одну ветку закрываете раньше, вторую — ближе к потолку (' + cap + ' очко). Дальше очки не копятся.';
             if (bannerEl) {
                 bannerEl.hidden = false;
                 bannerEl.innerHTML = 'Ваш класс: <strong style="color:' + escapeHtml(data.chosen_class_color || '#e8c86a') + '">' + escapeHtml(data.chosen_class_name || '') + '</strong> · сменить нельзя';
             }
             if (abilitiesFooter) abilitiesFooter.hidden = false;
-            if (legendForeign) legendForeign.hidden = false;
         } else {
-            if (introEl) introEl.textContent = 'Выберите класс персонажа. Это необратимый выбор — прокачивать можно только умения выбранного класса. Остальные ветки станут недоступны.';
+            if (introEl) introEl.textContent = 'Откройте класс и посмотрите дерево. Выбор один и навсегда: качаются только его умения.';
             if (bannerEl) bannerEl.hidden = true;
             if (abilitiesFooter) abilitiesFooter.hidden = true;
-            if (legendForeign) legendForeign.hidden = true;
         }
 
         if (abilityPointsEl) abilityPointsEl.textContent = abilityPointsAvailable;
@@ -5641,68 +5800,34 @@ body.cabinet-section-modal-open { overflow: hidden; }
             nodesByBranch[node.branch].push(node);
         });
 
-        var branches = data.branches || [];
-        var isMobileNarrow = window.matchMedia('(max-width: 600px)').matches;
-        if (data.class_chosen && isMobileNarrow) {
-            branches = branches.filter(function(b) { return b.state === 'chosen'; });
-        }
-        var treeClass = 'abilities-tree';
-        if (branches.length === 1) treeClass += ' abilities-tree--single';
-
-        var html = '<div class="abilities-tree-wrap" id="abilitiesTreeWrap"><div class="' + treeClass + '">';
-        branches.forEach(function(branch) {
-            var color = branch.color || branchColors[branch.id] || '#d4a84b';
-            var tierGroups = groupBranchTiers(nodesByBranch[branch.id] || []);
-            var branchCls = 'abilities-branch';
-            if (branch.state === 'foreign') branchCls += ' abilities-branch--foreign';
-            else if (branch.state === 'chosen') branchCls += ' abilities-branch--chosen';
-            else if (branch.state === 'selectable') branchCls += ' abilities-branch--selectable';
-
-            html += '<div class="' + branchCls + '" style="--sk-color:' + color + '" data-branch-id="' + escapeHtml(branch.id) + '">';
-            html += '<div class="abilities-branch-header">';
-            html += '<span class="abilities-branch-name">' + escapeHtml(branch.icon || '') + ' ' + escapeHtml(branch.name) + '</span>';
-            html += '<span class="abilities-branch-desc">' + escapeHtml(branch.description || '') + '</span>';
-            if (!data.class_chosen) {
-                if (branch.state === 'selectable') {
-                    html += '<button type="button" class="abilities-choose-class-btn" data-choose-class="' + escapeHtml(branch.id) + '">Выбрать класс</button>';
-                } else if (branch.state === 'locked' && branch.lock_reason) {
-                    html += '<p class="abilities-branch-lock-note">' + escapeHtml(branch.lock_reason) + '</p>';
-                }
+        var allBranches = data.branches || [];
+        var shown = allBranches;
+        var pickerHtml = '';
+        if (data.class_chosen) {
+            shown = allBranches.filter(function(b) { return b.state === 'chosen'; });
+        } else {
+            if (!abilitiesPreviewBranch || !allBranches.some(function(b) { return b.id === abilitiesPreviewBranch; })) {
+                var firstOpen = allBranches.filter(function(b) { return b.state !== 'locked'; })[0];
+                abilitiesPreviewBranch = (firstOpen || allBranches[0] || {}).id || null;
             }
-            html += '</div>';
-            html += '<div class="abilities-branch-body">';
-            var prevCount = 0;
-            tierGroups.forEach(function(tierGroup, idx) {
-                if (idx > 0) {
-                    html += renderConnector(prevCount, tierGroup.nodes.length);
-                }
-                var tierTitle = tierGroup.nodes[0] && tierGroup.nodes[0].tier_title ? tierGroup.nodes[0].tier_title : '';
-                var tierLabel = tierGroup.nodes[0] && tierGroup.nodes[0].tier_label ? tierGroup.nodes[0].tier_label : String(tierGroup.tier);
-                var layoutClass = tierNodesLayoutClass(tierGroup.nodes);
-                html += '<div class="sk-tier">';
-                html += '<div class="sk-tier-side"><span class="sk-tier-roman">' + escapeHtml(tierLabel) + '</span>';
-                if (tierTitle) html += '<span class="sk-tier-name">' + escapeHtml(tierTitle) + '</span>';
-                html += '</div>';
-                html += '<div class="sk-tier-main">';
-                if (layoutClass === 'sk-tier-nodes--split' && tierGroup.tier === 2) {
-                    html += '<div class="sk-tier-hint">Развилка — выберите путь развития</div>';
-                }
-                if (layoutClass === 'sk-tier-nodes--split' && tierGroup.tier === 3) {
-                    html += '<div class="sk-tier-hint">Мастерство выбранной ветки</div>';
-                }
-                html += '<div class="sk-tier-nodes ' + layoutClass + '">';
-                tierGroup.nodes.forEach(function(node) {
-                    html += renderSkNode(node);
-                });
-                html += '</div></div></div>';
-                prevCount = tierGroup.nodes.length;
-            });
-            html += '</div></div>';
+            pickerHtml = renderPicker(allBranches);
+            shown = allBranches.filter(function(b) { return b.id === abilitiesPreviewBranch; });
+        }
+
+        var html = pickerHtml + '<div class="abilities-tree-wrap" id="abilitiesTreeWrap"><div class="abilities-tree abilities-tree--single">';
+        shown.forEach(function(branch) {
+            html += renderBranchColumn(branch, nodesByBranch[branch.id] || [], data.class_chosen);
         });
         html += '</div></div>';
         abilitiesRoot.innerHTML = html;
         abilitiesRoot.classList.remove('abilities-loading');
 
+        abilitiesRoot.querySelectorAll('[data-preview-class]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                abilitiesPreviewBranch = btn.getAttribute('data-preview-class');
+                renderAbilitiesTree(abilitiesData);
+            });
+        });
         abilitiesRoot.querySelectorAll('[data-upgrade-ability]').forEach(function(btn) {
             btn.addEventListener('click', function() {
                 upgradeAbility(btn.getAttribute('data-upgrade-ability'), btn);

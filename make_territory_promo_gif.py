@@ -53,6 +53,20 @@ SCENES = [
 
 HIT_SCENES = "task,skills,capture,equip,item,chest,pvp,chat"
 
+# Короткие живые примеры для ролика про захват/удержание
+FOCUS_TASKS = [
+    ("Вычисления", "Вычислите: 48 − 19 = ?", "29", "Верно! Захватили область"),
+    ("Уравнения", "Решите: x + 12 = 35", "23", "Верно! +25 к силе клана"),
+    ("НОД и НОК", "Найдите НОД(24, 36)", "12", "Верно! Укрепили область"),
+    ("Дроби", "Сложите: 1/2 + 1/3 = ?", "5/6", "Верно! Захватили область"),
+    ("Умножение дробей", "Найдите: 3/4 × 2/5", "3/10", "Верно! +25 к силе клана"),
+    ("Проценты", "Найдите 20% от 80", "16", "Верно! Удержали область"),
+    ("Геометрия", "Площадь квадрата со стороной 6", "36", "Верно! Захватили область"),
+    ("Десятичные", "Вычислите: 2,5 × 1,4", "3,5", "Верно! +25 к силе клана"),
+    ("Движение", "v = 60 км/ч, t = 2 ч. Путь?", "120", "Верно! Укрепили область"),
+    ("Величины", "Сколько минут в 2,5 часа?", "150", "Верно! Захватили область"),
+]
+
 # Темы генераторов — полный список (docs/TERRITORY_GENERATOR_NAMES.md)
 SKILL_TOPICS = [
     "Вычисления",
@@ -424,6 +438,21 @@ PROMO_CSS = """
 .tb-demo-stage .task-modal-overlay.open,
 .tb-demo-stage .demo-task-modal.open {
     display: block !important;
+}
+.tb-demo-stage.tb-promo-tasks-only .territory-player-card {
+    display: none !important;
+}
+.tb-demo-stage.tb-promo-tasks-only .demo-layout-task {
+    display: block !important;
+    width: 100% !important;
+}
+.tb-demo-stage.tb-promo-tasks-only .task-text,
+.tb-demo-stage.tb-promo-tasks-only .demo-task-text {
+    font-size: 1.18rem !important;
+    line-height: 1.45 !important;
+}
+.tb-demo-stage.tb-promo-tasks-only .demo-step-caption {
+    font-size: 1.05rem !important;
 }
 .tb-demo-stage .task-modal {
     position: relative !important;
@@ -967,6 +996,94 @@ def temporal_smooth(frames: list[Image.Image], amount: float = 0.28) -> list[Ima
 
 def png_to_image(png: bytes) -> Image.Image:
     return Image.open(io.BytesIO(png)).convert("RGB")
+
+
+def grab_stage(page, demo: str, duration: float, fps: int) -> list[Image.Image]:
+    """Снять текущее состояние сцены без ожидания settle."""
+    stage = page.locator(f'[data-demo="{demo}"]').first
+    frames: list[Image.Image] = []
+    interval_ms = max(30, int(1000 / fps))
+    n = max(1, int(duration * fps))
+    t0 = time.time()
+    for i in range(n):
+        png = stage.screenshot(type="png")
+        frames.append(trim_to_content(png_to_image(png), bg_thresh=42, pad=8))
+        target = t0 + (i + 1) * (interval_ms / 1000.0)
+        delay = target - time.time()
+        if delay > 0.005:
+            page.wait_for_timeout(int(delay * 1000))
+    return frames
+
+
+def capture_task_gallery(page, fps: int, tasks: list[tuple[str, str, str, str]]) -> list[Image.Image]:
+    """Показать разные типы задач в модалке: тема → условие → ответ → тост."""
+    stage = page.locator('[data-demo="task"]').first
+    stage.scroll_into_view_if_needed()
+    page.evaluate(
+        """() => {
+          window.__TB_STOP_DEMOS = true;
+          const stage = document.querySelector('[data-demo="task"]');
+          if (!stage) return;
+          stage.classList.add('tb-promo-tasks-only');
+          const modal = stage.querySelector('.demo-task-modal');
+          if (modal) modal.classList.add('open');
+          const toast = stage.querySelector('.demo-toast');
+          if (toast) toast.classList.remove('show');
+          const input = stage.querySelector('.demo-task-input');
+          if (input) input.value = '';
+        }"""
+    )
+    page.wait_for_timeout(250)
+    frames: list[Image.Image] = []
+    for topic, text, answer, toast_msg in tasks:
+        page.evaluate(
+            """(args) => {
+              const stage = document.querySelector('[data-demo="task"]');
+              if (!stage) return;
+              const cap = stage.querySelector('.demo-step-caption');
+              if (cap) cap.textContent = args.topic;
+              stage.querySelectorAll('.task-text, .demo-task-text').forEach((el) => {
+                el.textContent = args.text;
+              });
+              const input = stage.querySelector('.demo-task-input');
+              if (input) input.value = '';
+              const modal = stage.querySelector('.demo-task-modal');
+              if (modal) modal.classList.add('open');
+              const toast = stage.querySelector('.demo-toast');
+              if (toast) toast.classList.remove('show');
+            }""",
+            {"topic": topic, "text": text},
+        )
+        frames += grab_stage(page, "task", 0.55, fps)
+        typed = ""
+        for ch in answer:
+            typed += ch
+            page.evaluate(
+                """(s) => {
+                  const input = document.querySelector('[data-demo="task"] .demo-task-input');
+                  if (input) input.value = s;
+                }""",
+                typed,
+            )
+            frames += grab_stage(page, "task", 0.20, fps)
+        frames += grab_stage(page, "task", 0.45, fps)
+        page.evaluate(
+            """(msg) => {
+              const toast = document.querySelector('[data-demo="task"] .demo-toast');
+              if (!toast) return;
+              toast.textContent = msg;
+              toast.classList.add('show');
+            }""",
+            toast_msg,
+        )
+        frames += grab_stage(page, "task", 0.70, fps)
+        page.evaluate(
+            """() => {
+              const toast = document.querySelector('[data-demo="task"] .demo-toast');
+              if (toast) toast.classList.remove('show');
+            }"""
+        )
+    return frames
 
 
 def capture_scene(page, demo: str, duration: float, fps: int) -> list[Image.Image]:
@@ -1714,6 +1831,87 @@ def compose_v5(
     return n
 
 
+def compose_tasks_focus(
+    writer,
+    raw: dict[str, list[Image.Image]],
+    fmt: dict,
+    fps: int,
+) -> int:
+    """Ролик с упором на разные задачи при захвате и удержании областей."""
+    W, H = fmt["w"], fmt["h"]
+    n = 0
+    cap = raw.get("capture") or []
+    gallery = raw.get("task_gallery") or raw.get("task") or []
+
+    hook = make_title_card(
+        W, H,
+        "Чтобы захватить область — реши задачу",
+        "Атака и удержание идут через школьную математику",
+        progress=1.0, badge="БИТВА ЗА ТЕРРИТОРИЮ", fmt=fmt,
+    )
+    n += write_hold(writer, hook, fps, 2.8)
+
+    n += write_chapter(
+        writer, fmt, fps,
+        "Нажми на область на карте",
+        "Откроется задача — верный ответ даёт силу клану",
+        2.6, badge="ЗАХВАТ",
+    )
+    c, last = write_demo_block(
+        writer, cap, fmt, fps, 9.5,
+        popups=[
+            (0.06, 2.2, "ВЫБЕРИ ОБЛАСТЬ", "своя — укрепляешь, чужая — атакуешь", "top"),
+            (0.52, 2.4, "ВЕРНЫЙ ОТВЕТ", "+ сила клана", "bottom"),
+        ],
+        mood="battle", start_s=0.4,
+        one_shot=True, one_shot_src_s=12.0, stretch=True,
+        zoom_in=False, fit_margin=0.84,
+    )
+    n += c
+    if last is not None:
+        n += write_micro_toast(writer, last, "Область захвачена!", "Так же укрепляют свою территорию", fmt, fps, 1.2)
+
+    n += write_chapter(
+        writer, fmt, fps,
+        "22 темы — разные задачи",
+        "Дроби, уравнения, проценты, движение…",
+        2.6, badge="ЗАДАНИЯ",
+    )
+    gal_s = max(8.0, len(gallery) / max(fps, 1))
+    c, last = write_demo_block(
+        writer, gallery, fmt, fps, gal_s,
+        popups=[
+            (0.02, 1.8, "ЗАХВАТ И УДЕРЖАНИЕ", "каждая тема встречается в бою", "bottom"),
+        ],
+        mood="science", start_s=0.0,
+        one_shot=True, one_shot_src_s=gal_s,
+        stretch=False, zoom_in=False, fit_margin=0.86,
+    )
+    n += c
+
+    n += write_frames(writer, topics_brain_sequence(W, H, fps, 5.5, fmt))
+
+    cta = title_sequence(
+        W, H,
+        "Решай — захватывай — удерживай",
+        "Школьная математика как стратегическая игра",
+        fps, 3.2, badge="ИГРАЙ", fmt=fmt, fade_in=0.35, fade_out=0.2,
+    )
+    n += write_frames(writer, cta)
+    hold_base = make_title_card(
+        W, H,
+        "Начни захват прямо сейчас",
+        "Ссылка в профиле · territory-battle",
+        progress=1.0, badge="ИГРАЙ", fmt=fmt,
+    )
+    swipe = draw_popup(hold_base, "ЛИСТАЙ ВВЕРХ", "чтобы играть", fmt, progress=0.5, position="bottom")
+    for i in range(int(fps * 2.8)):
+        pulse = 1.0 + 0.04 * math.sin(i / fps * math.pi * 1.6)
+        writer.append_data(np.asarray(ImageEnhance.Brightness(swipe).enhance(pulse)))
+        n += 1
+    return n
+
+
 def save_mp4(frames: list[Image.Image], path: Path, fps: int) -> None:
     writer = open_mp4(path, fps)
     try:
@@ -1758,10 +1956,19 @@ def main() -> int:
     ap.add_argument("--scenes", default=HIT_SCENES, help=f"По умолчанию хит: {HIT_SCENES}")
     ap.add_argument("--gif", action="store_true", help="Также сохранить сжатый GIF")
     ap.add_argument("--no-titles", action="store_true")
+    ap.add_argument(
+        "--focus",
+        choices=["overview", "tasks"],
+        default="overview",
+        help="overview — обзор проекта; tasks — упор на типы задач при захвате",
+    )
     args = ap.parse_args()
 
-    wanted = {s.strip() for s in args.scenes.split(",") if s.strip()}
-    scenes = [s for s in SCENES if not wanted or s[0] in wanted]
+    if args.focus == "tasks":
+        scenes = [("capture", "Захват карты", 16.5)]
+    else:
+        wanted = {s.strip() for s in args.scenes.split(",") if s.strip()}
+        scenes = [s for s in SCENES if not wanted or s[0] in wanted]
     if not scenes:
         print("No scenes", file=sys.stderr)
         return 1
@@ -1783,7 +1990,11 @@ def main() -> int:
         )
         page = context.new_page()
         # замедление демо-таймингов (захват и др.) только для съёмки
-        page.add_init_script("window.__TB_PROMO_SCALE__ = 1.85; window.__TB_PROMO_ONCE__ = true;")
+        skip_task = "true" if args.focus == "tasks" else "false"
+        page.add_init_script(
+            "window.__TB_PROMO_SCALE__ = 1.85; window.__TB_PROMO_ONCE__ = true; "
+            f"window.__TB_SKIP_TASK_DEMO = {skip_task};"
+        )
         print(f"Open {args.url} ...")
         page.goto(args.url, wait_until="networkidle", timeout=120_000)
         page.add_style_tag(content=PROMO_CSS)
@@ -1811,6 +2022,12 @@ def main() -> int:
                 raw_by_demo[demo] = capture_scene(page, demo, dur, args.fps)
             except Exception as e:
                 print(f"    skip: {e}")
+        if args.focus == "tasks":
+            print(f"  capture -> task gallery ({len(FOCUS_TASKS)} задач)")
+            try:
+                raw_by_demo["task_gallery"] = capture_task_gallery(page, args.fps, FOCUS_TASKS)
+            except Exception as e:
+                print(f"    skip gallery: {e}")
         browser.close()
 
     if not raw_by_demo:
@@ -1820,8 +2037,9 @@ def main() -> int:
     for fmt_name in formats:
         fmt = FORMATS[fmt_name]
         W, H = fmt["w"], fmt["h"]
-        print(f"\nCompose v5 {fmt_name} ({fmt['label']}) {W}x{H}")
-        out_mp4 = args.out_dir / f"territory_battle_{fmt_name}.mp4"
+        print(f"\nCompose {args.focus} {fmt_name} ({fmt['label']}) {W}x{H}")
+        suffix = "tasks_" if args.focus == "tasks" else ""
+        out_mp4 = args.out_dir / f"territory_battle_{suffix}{fmt_name}.mp4"
         writer = open_mp4(out_mp4, args.fps)
         frame_count = 0
         t0 = time.time()
@@ -1833,6 +2051,8 @@ def main() -> int:
                         continue
                     dressed = ken_burns(raw, W, H, fmt)
                     frame_count += write_frames(writer, dressed)
+            elif args.focus == "tasks":
+                frame_count = compose_tasks_focus(writer, raw_by_demo, fmt, args.fps)
             else:
                 frame_count = compose_v5(writer, raw_by_demo, fmt, args.fps)
         finally:
@@ -1843,7 +2063,10 @@ def main() -> int:
         print(f"Saving {frame_count} frames -> {out_mp4}")
         print(f"  v5 ready: {mb:.2f} MB · {dur_s:.1f}s · encode {time.time() - t0:.1f}s")
 
-    print("\nv5.1: hook -> map -> tasks -> topics -> capture -> upgrades -> pvp -> chat -> CTA.")
+    if args.focus == "tasks":
+        print("\ntasks: захват области → разные типы задач → темы → CTA.")
+    else:
+        print("\nv5.1: hook -> map -> tasks -> topics -> capture -> upgrades -> pvp -> chat -> CTA.")
     return 0
 
 
