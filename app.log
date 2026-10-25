@@ -1262,3 +1262,762 @@ with app.app_context(). See the documentation for more information.
 2026-10-25 21:41:08,161 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:08 +03)" was missed by 0:00:01.818674
 2026-10-25 21:41:10,208 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:10 +03)" was missed by 0:00:01.865389
 2026-10-25 21:41:10,270 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:10 +03)" was missed by 0:00:01.926802
+2026-10-25 21:41:12,282 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:12 +03)" was missed by 0:00:01.939225
+2026-10-25 21:41:13,163 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:12 +03)" was missed by 0:00:02.820024
+2026-10-25 21:41:14,668 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:14 +03)" was missed by 0:00:02.325697
+2026-10-25 21:41:15,295 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:14 +03)" was missed by 0:00:02.952101
+2026-10-25 21:41:16,573 - werkzeug - INFO - 127.0.0.1 - - [25/Oct/2026 21:41:16] "GET /api/territory/demogorgons HTTP/1.1" 200 -
+2026-10-25 21:41:17,433 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:16 +03)" was missed by 0:00:03.090615
+2026-10-25 21:41:17,640 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:18 +03)" was missed by 0:00:03.297675
+2026-10-25 21:41:17,641 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:18 +03)" was missed by 0:00:01.298195
+2026-10-25 21:41:17,947 - apscheduler.executors.default - WARNING - Run time of job "_scheduler_renew_lock (trigger: interval[0:00:20], next run at: 2026-10-25 21:41:35 +03)" was missed by 0:00:02.778403
+2026-10-25 21:41:18,537 - apscheduler.executors.default - WARNING - Run time of job "_scheduler_renew_lock (trigger: interval[0:00:20], next run at: 2026-10-25 21:41:35 +03)" was missed by 0:00:03.369114
+2026-10-25 21:41:20,077 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:20 +03)" was missed by 0:00:01.734547
+2026-10-25 21:41:20,609 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:20 +03)" was missed by 0:00:02.266121
+2026-10-25 21:41:21,628 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:22 +03)" was missed by 0:00:01.285451
+2026-10-25 21:41:23,061 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:24 +03)" (scheduled at 2026-10-25 21:41:22.343095+03:00)
+2026-10-25 21:41:23,062 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:24 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:41:23,194 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:24 +03)" (scheduled at 2026-10-25 21:41:22.343095+03:00)
+2026-10-25 21:41:23,195 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:24 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:41:24,858 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:26 +03)" (scheduled at 2026-10-25 21:41:24.343095+03:00)
+2026-10-25 21:41:24,859 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:26 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:41:26,278 - werkzeug - INFO - 127.0.0.1 - - [25/Oct/2026 21:41:26] "GET /api/territory/demogorgons HTTP/1.1" 200 -
+2026-10-25 21:41:28,004 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:28 +03)" was missed by 0:00:01.661092
+2026-10-25 21:41:28,680 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:26 +03)" was missed by 0:00:04.337193
+2026-10-25 21:41:30,099 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:30 +03)" was missed by 0:00:03.756332
+2026-10-25 21:41:30,100 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:30 +03)" was missed by 0:00:01.756852
+2026-10-25 21:41:31,198 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:30 +03)" was missed by 0:00:04.855015
+2026-10-25 21:41:31,199 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:30 +03)" was missed by 0:00:02.856013
+2026-10-25 21:41:33,175 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:32 +03)" was missed by 0:00:02.832595
+2026-10-25 21:41:33,571 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:32 +03)" was missed by 0:00:03.228658
+2026-10-25 21:41:35,234 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:36 +03)" was missed by 0:00:02.891777
+2026-10-25 21:41:35,237 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:36 +03)" (scheduled at 2026-10-25 21:41:34.343095+03:00)
+2026-10-25 21:41:35,239 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:36 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:41:36,269 - werkzeug - INFO - 127.0.0.1 - - [25/Oct/2026 21:41:36] "GET /api/territory/demogorgons HTTP/1.1" 200 -
+2026-10-25 21:41:38,048 - apscheduler.executors.default - WARNING - Run time of job "_scheduler_renew_lock (trigger: interval[0:00:20], next run at: 2026-10-25 21:41:55 +03)" was missed by 0:00:02.879395
+2026-10-25 21:41:38,567 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:38 +03)" was missed by 0:00:02.223033
+2026-10-25 21:41:40,084 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:40 +03)" was missed by 0:00:01.741122
+2026-10-25 21:41:41,967 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:42 +03)" was missed by 0:00:01.624337
+2026-10-25 21:41:44,778 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:44 +03)" was missed by 0:00:02.435771
+2026-10-25 21:41:46,286 - werkzeug - INFO - 127.0.0.1 - - [25/Oct/2026 21:41:46] "GET /api/territory/demogorgons HTTP/1.1" 200 -
+2026-10-25 21:41:47,203 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:48 +03)" was missed by 0:00:02.860880
+2026-10-25 21:41:47,203 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:48 +03)" (scheduled at 2026-10-25 21:41:46.343095+03:00)
+2026-10-25 21:41:47,205 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:48 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:41:48,100 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:48 +03)" was missed by 0:00:03.757249
+2026-10-25 21:41:48,101 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:48 +03)" was missed by 0:00:01.758245
+2026-10-25 21:41:49,270 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:50 +03)" (scheduled at 2026-10-25 21:41:48.343095+03:00)
+2026-10-25 21:41:49,271 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:50 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:41:51,029 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:52 +03)" (scheduled at 2026-10-25 21:41:50.343095+03:00)
+2026-10-25 21:41:51,031 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:52 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:41:51,346 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:52 +03)" was missed by 0:00:01.002961
+2026-10-25 21:41:53,425 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:54 +03)" was missed by 0:00:01.082764
+2026-10-25 21:41:53,837 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:54 +03)" was missed by 0:00:01.494253
+2026-10-25 21:41:55,651 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:56 +03)" was missed by 0:00:01.308709
+2026-10-25 21:41:56,266 - werkzeug - INFO - 127.0.0.1 - - [25/Oct/2026 21:41:56] "GET /api/territory/demogorgons HTTP/1.1" 200 -
+2026-10-25 21:41:56,665 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:56 +03)" was missed by 0:00:02.322253
+2026-10-25 21:41:57,171 - apscheduler.executors.default - WARNING - Run time of job "_scheduler_renew_lock (trigger: interval[0:00:20], next run at: 2026-10-25 21:42:15 +03)" was missed by 0:00:02.003225
+2026-10-25 21:41:59,785 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:41:58 +03)" was missed by 0:00:03.442500
+2026-10-25 21:41:59,989 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:00 +03)" was missed by 0:00:03.646036
+2026-10-25 21:41:59,990 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:00 +03)" was missed by 0:00:01.647038
+2026-10-25 21:42:02,225 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:02 +03)" was missed by 0:00:01.881926
+2026-10-25 21:42:02,413 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:02 +03)" was missed by 0:00:02.070697
+2026-10-25 21:42:04,847 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:04 +03)" was missed by 0:00:02.504094
+2026-10-25 21:42:06,524 - werkzeug - INFO - 127.0.0.1 - - [25/Oct/2026 21:42:06] "GET /api/territory/demogorgons HTTP/1.1" 200 -
+2026-10-25 21:42:06,911 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:06 +03)" was missed by 0:00:02.568111
+2026-10-25 21:42:06,987 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:06 +03)" was missed by 0:00:02.644307
+2026-10-25 21:42:08,599 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:08 +03)" was missed by 0:00:02.256629
+2026-10-25 21:42:08,973 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:08 +03)" was missed by 0:00:02.630108
+2026-10-25 21:42:11,037 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:12 +03)" was missed by 0:00:02.694256
+2026-10-25 21:42:11,038 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:12 +03)" (scheduled at 2026-10-25 21:42:10.343095+03:00)
+2026-10-25 21:42:11,039 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:12 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:42:11,729 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:12 +03)" was missed by 0:00:03.386450
+2026-10-25 21:42:11,730 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:12 +03)" was missed by 0:00:01.387451
+2026-10-25 21:42:13,266 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:14 +03)" (scheduled at 2026-10-25 21:42:12.343095+03:00)
+2026-10-25 21:42:13,268 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:14 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:42:13,866 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:14 +03)" was missed by 0:00:01.523833
+2026-10-25 21:42:14,852 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:16 +03)" (scheduled at 2026-10-25 21:42:14.343095+03:00)
+2026-10-25 21:42:14,854 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:16 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:42:15,935 - apscheduler.executors.default - INFO - Running job "_scheduler_renew_lock (trigger: interval[0:00:20], next run at: 2026-10-25 21:42:35 +03)" (scheduled at 2026-10-25 21:42:15.168725+03:00)
+2026-10-25 21:42:16,175 - apscheduler.executors.default - INFO - Job "_scheduler_renew_lock (trigger: interval[0:00:20], next run at: 2026-10-25 21:42:35 +03)" executed successfully
+2026-10-25 21:42:16,374 - apscheduler.executors.default - WARNING - Run time of job "_scheduler_renew_lock (trigger: interval[0:00:20], next run at: 2026-10-25 21:42:35 +03)" was missed by 0:00:01.206260
+2026-10-25 21:42:17,278 - werkzeug - INFO - 127.0.0.1 - - [25/Oct/2026 21:42:17] "GET /api/territory/demogorgons HTTP/1.1" 200 -
+2026-10-25 21:42:20,067 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:20 +03)" was missed by 0:00:03.724538
+2026-10-25 21:42:20,067 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:20 +03)" was missed by 0:00:01.724538
+2026-10-25 21:42:20,545 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:18 +03)" was missed by 0:00:04.202203
+2026-10-25 21:42:21,801 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:22 +03)" was missed by 0:00:03.458385
+2026-10-25 21:42:21,802 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:22 +03)" was missed by 0:00:01.458920
+2026-10-25 21:42:22,247 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:22 +03)" was missed by 0:00:03.904880
+2026-10-25 21:42:22,247 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:22 +03)" was missed by 0:00:01.904880
+2026-10-25 21:42:24,245 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:24 +03)" was missed by 0:00:01.901962
+2026-10-25 21:42:24,537 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:24 +03)" was missed by 0:00:02.194636
+2026-10-25 21:42:26,525 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:26 +03)" was missed by 0:00:02.182591
+2026-10-25 21:42:26,900 - werkzeug - INFO - 127.0.0.1 - - [25/Oct/2026 21:42:26] "GET /api/territory/demogorgons HTTP/1.1" 200 -
+2026-10-25 21:42:27,754 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:28 +03)" was missed by 0:00:03.411663
+2026-10-25 21:42:27,755 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:28 +03)" was missed by 0:00:01.412664
+2026-10-25 21:42:29,664 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:30 +03)" was missed by 0:00:01.321411
+2026-10-25 21:42:30,747 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:30 +03)" was missed by 0:00:02.404888
+2026-10-25 21:42:32,113 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:32 +03)" was missed by 0:00:01.770761
+2026-10-25 21:42:32,812 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:32 +03)" was missed by 0:00:02.469095
+2026-10-25 21:42:34,368 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:34 +03)" was missed by 0:00:02.025527
+2026-10-25 21:42:36,902 - werkzeug - INFO - 127.0.0.1 - - [25/Oct/2026 21:42:36] "GET /api/territory/demogorgons HTTP/1.1" 200 -
+2026-10-25 21:42:37,018 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:36 +03)" was missed by 0:00:02.675611
+2026-10-25 21:42:37,915 - apscheduler.executors.default - WARNING - Run time of job "_scheduler_renew_lock (trigger: interval[0:00:20], next run at: 2026-10-25 21:42:55 +03)" was missed by 0:00:02.746989
+2026-10-25 21:42:40,379 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:40 +03)" was missed by 0:00:04.035931
+2026-10-25 21:42:40,379 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:40 +03)" was missed by 0:00:02.036119
+2026-10-25 21:42:42,825 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:42 +03)" was missed by 0:00:02.482714
+2026-10-25 21:42:45,101 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:44 +03)" was missed by 0:00:02.758184
+2026-10-25 21:42:46,786 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:46 +03)" was missed by 0:00:02.443251
+2026-10-25 21:42:49,221 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:50 +03)" was missed by 0:00:02.878276
+2026-10-25 21:42:49,222 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:50 +03)" (scheduled at 2026-10-25 21:42:48.343095+03:00)
+2026-10-25 21:42:49,224 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:50 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:42:50,694 - werkzeug - INFO - 127.0.0.1 - - [25/Oct/2026 21:42:50] "GET /api/territory/demogorgons HTTP/1.1" 200 -
+2026-10-25 21:42:51,301 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:52 +03)" (scheduled at 2026-10-25 21:42:50.343095+03:00)
+2026-10-25 21:42:51,302 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:52 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:42:54,642 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:54 +03)" was missed by 0:00:02.299833
+2026-10-25 21:42:57,409 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:56 +03)" was missed by 0:00:03.066573
+2026-10-25 21:42:57,918 - apscheduler.executors.default - WARNING - Run time of job "_scheduler_renew_lock (trigger: interval[0:00:20], next run at: 2026-10-25 21:43:15 +03)" was missed by 0:00:02.749936
+2026-10-25 21:42:59,442 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:00 +03)" was missed by 0:00:03.099548
+2026-10-25 21:42:59,443 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:00 +03)" was missed by 0:00:01.100549
+2026-10-25 21:43:00,963 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:02 +03)" (scheduled at 2026-10-25 21:43:00.343095+03:00)
+2026-10-25 21:43:00,964 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:02 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:43:03,089 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:04 +03)" (scheduled at 2026-10-25 21:43:02.343095+03:00)
+2026-10-25 21:43:03,092 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:04 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:43:05,223 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:06 +03)" (scheduled at 2026-10-25 21:43:04.343095+03:00)
+2026-10-25 21:43:05,225 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:06 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:43:06,861 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:08 +03)" (scheduled at 2026-10-25 21:43:06.343095+03:00)
+2026-10-25 21:43:06,862 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:08 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:43:09,255 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:10 +03)" (scheduled at 2026-10-25 21:43:08.343095+03:00)
+2026-10-25 21:43:09,256 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:10 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:43:12,095 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:12 +03)" was missed by 0:00:01.752124
+2026-10-25 21:43:14,168 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:14 +03)" was missed by 0:00:01.825256
+2026-10-25 21:43:16,851 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:16 +03)" was missed by 0:00:02.508558
+2026-10-25 21:43:17,379 - apscheduler.executors.default - WARNING - Run time of job "_scheduler_renew_lock (trigger: interval[0:00:20], next run at: 2026-10-25 21:43:35 +03)" was missed by 0:00:02.210308
+2026-10-25 21:43:19,097 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:20 +03)" was missed by 0:00:02.754082
+2026-10-25 21:43:19,098 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:20 +03)" (scheduled at 2026-10-25 21:43:18.343095+03:00)
+2026-10-25 21:43:19,111 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:20 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:43:22,547 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:22 +03)" was missed by 0:00:02.204159
+2026-10-25 21:43:24,244 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:24 +03)" was missed by 0:00:01.901435
+2026-10-25 21:43:26,506 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:26 +03)" was missed by 0:00:02.163789
+2026-10-25 21:43:28,209 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:28 +03)" was missed by 0:00:01.866134
+2026-10-25 21:43:30,652 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:30 +03)" was missed by 0:00:02.309810
+2026-10-25 21:43:33,257 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:32 +03)" was missed by 0:00:02.914002
+2026-10-25 21:43:35,755 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:34 +03)" was missed by 0:00:03.412290
+2026-10-25 21:43:38,022 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:38 +03)" was missed by 0:00:03.679675
+2026-10-25 21:43:38,023 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:38 +03)" was missed by 0:00:01.680675
+2026-10-25 21:43:38,915 - apscheduler.executors.default - WARNING - Run time of job "_scheduler_renew_lock (trigger: interval[0:00:20], next run at: 2026-10-25 21:43:55 +03)" was missed by 0:00:03.746501
+2026-10-25 21:43:40,993 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:40 +03)" was missed by 0:00:02.650378
+2026-10-25 21:43:42,717 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:42 +03)" was missed by 0:00:02.374800
+2026-10-25 21:43:44,278 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:44 +03)" was missed by 0:00:01.934044
+2026-10-25 21:43:45,820 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:46 +03)" was missed by 0:00:01.477788
+2026-10-25 21:43:48,664 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:48 +03)" was missed by 0:00:02.321573
+2026-10-25 21:43:51,358 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:50 +03)" was missed by 0:00:03.015880
+2026-10-25 21:43:53,868 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:54 +03)" was missed by 0:00:03.524989
+2026-10-25 21:43:53,869 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:54 +03)" was missed by 0:00:01.526006
+2026-10-25 21:43:55,683 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:56 +03)" was missed by 0:00:01.340255
+2026-10-25 21:43:58,100 - apscheduler.executors.default - WARNING - Run time of job "_scheduler_renew_lock (trigger: interval[0:00:20], next run at: 2026-10-25 21:44:15 +03)" was missed by 0:00:02.932057
+2026-10-25 21:43:58,621 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:43:58 +03)" was missed by 0:00:02.278748
+2026-10-25 21:44:01,084 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:00 +03)" was missed by 0:00:02.741350
+2026-10-25 21:44:03,925 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:04 +03)" was missed by 0:00:03.582105
+2026-10-25 21:44:03,926 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:04 +03)" was missed by 0:00:01.583102
+2026-10-25 21:44:07,131 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:06 +03)" was missed by 0:00:02.788684
+2026-10-25 21:44:11,251 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:10 +03)" was missed by 0:00:04.907884
+2026-10-25 21:44:11,251 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:10 +03)" was missed by 0:00:02.908881
+2026-10-25 21:44:14,653 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:14 +03)" was missed by 0:00:04.310354
+2026-10-25 21:44:14,654 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:14 +03)" was missed by 0:00:02.311364
+2026-10-25 21:44:15,913 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:42:34 +03)" was missed by 0:01:43.570875
+2026-10-25 21:44:16,744 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:16 +03)" was missed by 0:00:02.401195
+2026-10-25 21:44:17,256 - apscheduler.executors.default - WARNING - Run time of job "_scheduler_renew_lock (trigger: interval[0:00:20], next run at: 2026-10-25 21:44:35 +03)" was missed by 0:00:02.087976
+2026-10-25 21:44:17,900 - apscheduler.executors.default - WARNING - Run time of job "_scheduler_renew_lock (trigger: interval[0:00:20], next run at: 2026-10-25 21:44:35 +03)" was missed by 0:00:02.731875
+2026-10-25 21:44:19,415 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:18 +03)" was missed by 0:00:03.072580
+2026-10-25 21:44:19,821 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:18 +03)" was missed by 0:00:03.478456
+2026-10-25 21:44:21,153 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:22 +03)" was missed by 0:00:02.810418
+2026-10-25 21:44:21,154 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:22 +03)" (scheduled at 2026-10-25 21:44:20.343095+03:00)
+2026-10-25 21:44:21,154 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:22 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:44:23,038 - apscheduler.executors.default - INFO - Running job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:24 +03)" (scheduled at 2026-10-25 21:44:22.343095+03:00)
+2026-10-25 21:44:23,040 - apscheduler.executors.default - ERROR - Job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:24 +03)" raised an exception
+Traceback (most recent call last):
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\apscheduler\executors\base.py", line 125, in run_job
+    retval = job.func(*job.args, **job.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2245, in _demogorgon_tick
+    army = _get_active_demogorgon()
+           ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\python project\valera\app.py", line 2220, in _get_active_demogorgon
+    return DemogorgonArmy.query.filter_by(is_active=True).first()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\model.py", line 31, in __get__
+    cls, session=cls.__fsa__.session()  # type: ignore[arg-type]
+                 ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\orm\scoping.py", line 218, in __call__
+    sess = self.registry()
+           ^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\sqlalchemy\util\_collections.py", line 634, in __call__
+    key = self.scopefunc()
+          ^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\flask_sqlalchemy\session.py", line 102, in _app_ctx_id
+    return id(app_ctx._get_current_object())  # type: ignore[attr-defined]
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\user\AppData\Local\Programs\Python\Python311\Lib\site-packages\werkzeug\local.py", line 519, in _get_current_object
+    raise RuntimeError(unbound_message) from None
+RuntimeError: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+2026-10-25 21:44:23,516 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:22 +03)" was missed by 0:00:05.173346
+2026-10-25 21:44:23,517 - apscheduler.executors.default - WARNING - Run time of job "_demogorgon_tick (trigger: interval[0:00:02], next run at: 2026-10-25 21:44:22 +03)" was missed by 0:00:03.174344
+2026-10-25 23:11:39,697 - werkzeug - INFO -  * Detected change in 'D:\\python project\\valera\\territory_bots.py', reloading
+2026-10-25 23:11:40,215 - apscheduler.scheduler - INFO - Scheduler has been shut down
+2026-10-25 23:11:40,398 - werkzeug - INFO -  * Restarting with stat
+2026-10-25 23:11:40,887 - apscheduler.scheduler - INFO - Scheduler has been shut down

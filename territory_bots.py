@@ -18,11 +18,12 @@
 """
 import argparse
 import json
+import logging
 import os
 import random
 import sys
 import traceback
-from datetime import datetime
+from datetime import datetime, timedelta
 
 os.environ['VALERA_SKIP_SCHEDULER'] = '1'
 
@@ -180,7 +181,9 @@ EQUIP_SLOTS = ('helmet', 'chest', 'pants', 'gloves', 'boots', 'weapon_main', 'we
 
 
 def log(message):
-    print(f'[{datetime.now():%H:%M:%S}] {message}', flush=True)
+    text = f'[{datetime.now():%H:%M:%S}] {message}'
+    print(text, flush=True)
+    logging.getLogger('territory_bots').info(text)
 
 
 def with_db(fn):
@@ -1022,29 +1025,37 @@ def play_tasks(player, user, job, alert, base_chance, action_limit):
     return done, leveled
 
 
-def maybe_demogorgon(player, user, alert, base_chance, reserve):
-    if alert or player.username != 'morozko' or user['energy'] <= reserve:
-        return False
-    _code, state = player.call('get', '/api/territory/demogorgons')
-    if not state or not state.get('active'):
-        return False
-    _code, data = player.call('post', '/api/territory/demogorgons/task')
-    if not data or not data.get('success'):
-        return False
-    task_id = (data.get('task') or {}).get('id')
-    right = correct_answer(task_id) if task_id else None
-    answer = right if right is not None and random.random() < accuracy_for(player.spec, False, base_chance) else '0'
-    _code, result = player.call('post', '/api/territory/demogorgons/answer', json={
-        'task_id': task_id,
-        'answer': answer,
-    })
-    if result and result.get('success'):
+def attack_demogorgon(player, user, base_chance, reserve):
+    """Бьёт армию, пока она жива и у бота есть энергия сверх запаса."""
+    energy = int(user.get('energy') or 0)
+    did = False
+    while energy > reserve:
+        _code, data = player.call('post', '/api/territory/demogorgons/task')
+        if not data or not data.get('success'):
+            break
+        if data.get('current_energy') is not None:
+            energy = int(data.get('current_energy'))
+        else:
+            energy -= 1
+        task_id = (data.get('task') or {}).get('id')
+        right = correct_answer(task_id) if task_id else None
+        answer = right if right is not None and random.random() < accuracy_for(player.spec, False, base_chance) else '0'
+        _code, result = player.call('post', '/api/territory/demogorgons/answer', json={
+            'task_id': task_id,
+            'answer': answer,
+        })
+        if not result or not result.get('success'):
+            break
+        did = True
         if result.get('correct'):
             log(f'{player.name} ударил армию Демогоргонов на {result.get("damage_done") or 0}')
         else:
             log(f'{player.name} промахнулся по армии Демогоргонов')
-        return True
-    return False
+        health = result.get('army_health')
+        if health is not None and int(health) <= 0:
+            log(f'{player.name} добил армию Демогоргонов')
+            break
+    return did
 
 
 def current_marker(clan_id):
@@ -1152,6 +1163,13 @@ def run_round(players, clan_id, watch, args):
     if not registration_on or not capture_on:
         log('Захват сейчас закрыт. Качаем навыки и ждём открытия карты.')
 
+    army_active = False
+    if registration_on and capture_on and users:
+        _code, state = users[0][0].call('get', '/api/territory/demogorgons')
+        army_active = bool(state and state.get('active'))
+        if army_active:
+            log('На карте армия Демогоргонов: её бьёт весь клан')
+
     did = bool(news or cleared)
     region_buff_used = set()
     has_structure = clan_has_structure(clan_id, regions, structures)
@@ -1178,8 +1196,9 @@ def run_round(players, clan_id, watch, args):
                 )
                 if player.spec['leader'] and alert:
                     user = curse_attackers(player, user, items, clan_id, watch.threats, regions)
-                if not alert:
-                    maybe_demogorgon(player, user, alert, args.correct_chance, PEACE_ENERGY_RESERVE)
+                if army_active:
+                    if attack_demogorgon(player, user, args.correct_chance, PEACE_ENERGY_RESERVE):
+                        did = True
                     user = load_user(player.username) or user
                 done, leveled = play_tasks(
                     player, user, job, alert, args.correct_chance, args.actions,
@@ -1219,6 +1238,59 @@ def _set_password(value):
     PASSWORD = value
 
 
+# Локальное время сервера (МСК). Коротко утром и в обед, долго вечером, ночью спят.
+ACTIVE_PERIODS = (
+    ((8, 0), (9, 0), 'утро'),
+    ((13, 0), (14, 0), 'обед'),
+    ((17, 0), (22, 0), 'вечер'),
+)
+
+
+def _clock_minutes(hour, minute):
+    return hour * 60 + minute
+
+
+def active_period(now=None):
+    now = now or datetime.now()
+    current = _clock_minutes(now.hour, now.minute)
+    for (start_h, start_m), (end_h, end_m), name in ACTIVE_PERIODS:
+        if _clock_minutes(start_h, start_m) <= current < _clock_minutes(end_h, end_m):
+            return name
+    return None
+
+
+def next_active_start(now=None):
+    now = now or datetime.now()
+    current = _clock_minutes(now.hour, now.minute)
+    today = now.replace(second=0, microsecond=0)
+    upcoming = []
+    for (start_h, start_m), _end, name in ACTIVE_PERIODS:
+        if _clock_minutes(start_h, start_m) > current:
+            upcoming.append((today.replace(hour=start_h, minute=start_m), name))
+    if upcoming:
+        return min(upcoming, key=lambda item: item[0])
+    start_h, start_m = ACTIVE_PERIODS[0][0]
+    tomorrow = today + timedelta(days=1)
+    return tomorrow.replace(hour=start_h, minute=start_m), ACTIVE_PERIODS[0][2]
+
+
+def wait_until_active():
+    """Ждёт ближайшее окно игры. Пока клан спит, по карте не ходит."""
+    import time
+    slept = False
+    while not active_period():
+        start, name = next_active_start()
+        if not slept:
+            log(f'Клан спит до {start:%H:%M} ({name})')
+            slept = True
+        delay = (start - datetime.now()).total_seconds()
+        if delay <= 0:
+            continue
+        time.sleep(min(delay, 30))
+    if slept:
+        log(f'Клан проснулся: {active_period()}')
+
+
 def main():
     parser = argparse.ArgumentParser(description='Клан «Северный двор» играет в битву за территорию')
     parser.add_argument('--once', action='store_true', help='Один обход карты и выход')
@@ -1247,9 +1319,12 @@ def main():
     watch.load(clan_id)
     greet_once(players, watch)
 
+    log('Расписание: утро 08:00–09:00, обед 13:00–14:00, вечер 17:00–22:00. В остальное время клан спит.')
     idle = 0
     while True:
         try:
+            if not args.once:
+                wait_until_active()
             did = run_round(players, clan_id, watch, args)
         except KeyboardInterrupt:
             log('Остановились')

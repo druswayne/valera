@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify, redirect, url_for, flash, send_from_directory, send_file, after_this_request, Response
+from flask import Flask, render_template, request, jsonify, redirect, url_for, flash, send_from_directory, send_file, after_this_request, Response, has_app_context
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -117,6 +117,10 @@ def configure_logging():
         stream_handler.setLevel(logging.INFO)
         stream_handler.setFormatter(formatter)
         root_logger.addHandler(stream_handler)
+
+    # Успешный тик раз в 2 секунды забивает app.log. Ошибки планировщика остаются.
+    logging.getLogger('apscheduler.executors.default').setLevel(logging.WARNING)
+    logging.getLogger('territory_bots').setLevel(logging.INFO)
 
 
 configure_logging()
@@ -2242,6 +2246,11 @@ def _demogorgon_finish(army: DemogorgonArmy) -> None:
 
 def _demogorgon_tick():
     """Фоновая логика Демогоргонов: поедание силы областей, перемещение, завершение."""
+    # APScheduler вызывает задачу вне HTTP-запроса, без контекста Flask.
+    # Из маршрута контекст уже есть: вложенный app_context() закрыл бы сессию запроса.
+    if not has_app_context():
+        with app.app_context():
+            return _demogorgon_tick()
     army = _get_active_demogorgon()
     if not army:
         return
@@ -2937,8 +2946,10 @@ with app.app_context():
     # Запуск планировщика задач: только один живой экземпляр (через распределённый лок).
     # VALERA_SKIP_SCHEDULER=1 — вспомогательные процессы (боты) не забирают этот лок.
     if os.environ.get('VALERA_SKIP_SCHEDULER') != '1' and not scheduler.running and _scheduler_try_acquire_lock():
-        scheduler.start()
-        
+        # scheduler.start() нельзя вызывать, пока исполняется тело app.py.
+        # Поток планировщика распаковывает задачи и снова импортирует этот модуль,
+        # а add_job ждёт этот же поток: получается взаимная блокировка.
+
         # Проверяем, не пропущена ли дата обновления задачи
         active_task = WeeklyTask.query.filter_by(is_active=True).first()
         if active_task and active_task.last_updated:
@@ -2989,7 +3000,27 @@ with app.app_context():
             id='scheduler_lock_renew',
             replace_existing=True
         )
-        print("Планировщик задач запущен в этом экземпляре. Задача недели будет обновляться каждое воскресенье в 09:00")
+        def _start_scheduler_after_import():
+            import importlib
+            # Дождаться конца текущего импорта, иначе unpickle задачи снова возьмёт import lock.
+            importlib.import_module(__name__)
+            try:
+                if not scheduler.running:
+                    scheduler.start()
+                    print("Планировщик задач запущен в этом экземпляре. Задача недели будет обновляться каждое воскресенье в 09:00")
+            except Exception as exc:
+                logger.error(f'Не удалось запустить планировщик: {exc}')
+            try:
+                _start_territory_bots(require_reloader=False)
+            except Exception as exc:
+                logger.error(f'Не удалось запустить ботов территории: {exc}')
+
+        import threading
+        threading.Thread(
+            target=_start_scheduler_after_import,
+            daemon=True,
+            name='scheduler-boot',
+        ).start()
 
 # Маршруты авторизации
 @app.route('/login', methods=['GET', 'POST'])
@@ -10170,8 +10201,41 @@ def _pid_alive(pid):
 
 def _territory_bot_pids():
     """Уже запущенные territory_bots.py — чтобы клан не играл в двух копиях."""
+    pids = []
+
+    def add(pid):
+        try:
+            pid = int(pid)
+        except (TypeError, ValueError):
+            return
+        if pid != os.getpid() and pid not in pids and _pid_alive(pid):
+            pids.append(pid)
+
+    pid_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'territory_bots.pid')
+    try:
+        with open(pid_path, encoding='utf-8') as fh:
+            text = fh.read().strip()
+        if text.isdigit():
+            add(text)
+    except OSError:
+        pass
+
     if os.name != 'nt':
-        return []
+        try:
+            for name in os.listdir('/proc'):
+                if not name.isdigit():
+                    continue
+                try:
+                    with open(f'/proc/{name}/cmdline', 'rb') as fh:
+                        cmd = fh.read().replace(b'\x00', b' ').decode('utf-8', 'replace')
+                except OSError:
+                    continue
+                if 'territory_bots.py' in cmd:
+                    add(name)
+        except OSError:
+            pass
+        return pids
+
     import subprocess
     try:
         out = subprocess.check_output(
@@ -10187,7 +10251,10 @@ def _territory_bot_pids():
         )
     except Exception:
         return []
-    return [int(line) for line in out.splitlines() if line.strip().isdigit()]
+    for line in out.splitlines():
+        if line.strip().isdigit():
+            add(line.strip())
+    return pids
 
 
 def _stop_territory_bots(proc=None):
@@ -10213,17 +10280,18 @@ def _stop_territory_bots(proc=None):
         pass
 
 
-def _start_territory_bots():
+def _start_territory_bots(require_reloader=True):
     """Клан играет, пока живёт процесс, который слушает сайт.
 
     debug-релоадер сначала поднимает родителя, потом дочерний процесс.
-    Боты нужны только в дочернем (WERKZEUG_RUN_MAIN): иначе после
-    перезагрузки кода останется вторая копия клана.
+    При запуске через python app.py боты нужны только в дочернем
+    (WERKZEUG_RUN_MAIN): иначе после перезагрузки кода останется вторая копия клана.
+    Под gunicorn экземпляр один — тот, кто держит лок планировщика.
     VALERA_SKIP_BOTS=1 — запустить сайт без ботов.
     """
     if os.environ.get('VALERA_SKIP_BOTS') == '1':
         return None
-    if os.environ.get('WERKZEUG_RUN_MAIN') != 'true':
+    if require_reloader and os.environ.get('WERKZEUG_RUN_MAIN') != 'true':
         return None
     import subprocess
     import sys
@@ -10240,7 +10308,9 @@ def _start_territory_bots():
             fh.write(str(proc.pid))
     except OSError:
         pass
-    print(f'Боты клана «Северный двор» запущены, pid {proc.pid}. Их ходы пишутся в это же окно.')
+    message = f'Боты клана «Северный двор» запущены, pid {proc.pid}. Ходы пишутся в app.log.'
+    print(message)
+    logger.info(message)
     return proc
 
 
