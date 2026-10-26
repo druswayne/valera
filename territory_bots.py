@@ -191,6 +191,10 @@ CLANS = [
             bot('shtil', 'Штиль', 'attack', 'warrior', (0.52, 0.20, 0.28), CLAN_RANK_BARON),
             bot('rif', 'Риф', 'defense', 'guardian', (0.12, 0.64, 0.24), CLAN_RANK_MARQUIS),
             bot('chaika', 'Чайка', 'defense', 'sage', (0.16, 0.50, 0.34), CLAN_RANK_COUNT),
+            bot('briz', 'Бриз', 'attack', 'warrior', (0.58, 0.16, 0.26), CLAN_RANK_KNIGHT),
+            bot('parus', 'Парус', 'attack', 'tactician', (0.55, 0.18, 0.27), CLAN_RANK_VASSAL),
+            bot('buhta', 'Бухта', 'defense', 'guardian', (0.14, 0.62, 0.24), CLAN_RANK_KNIGHT),
+            bot('volna', 'Волна', 'defense', 'sage', (0.18, 0.46, 0.36), CLAN_RANK_VASSAL),
         ],
     },
     {
@@ -204,6 +208,10 @@ CLANS = [
             bot('kompas', 'Компас', 'attack', 'sage', (0.48, 0.18, 0.34), CLAN_RANK_BARON),
             bot('bochka', 'Бочка', 'defense', 'guardian', (0.10, 0.68, 0.22), CLAN_RANK_MARQUIS),
             bot('smola', 'Смола', 'defense', 'guardian', (0.14, 0.60, 0.26), CLAN_RANK_COUNT),
+            bot('kil', 'Киль', 'attack', 'warrior', (0.62, 0.14, 0.24), CLAN_RANK_KNIGHT),
+            bot('tros', 'Трос', 'attack', 'tactician', (0.52, 0.22, 0.26), CLAN_RANK_VASSAL),
+            bot('trum', 'Трюм', 'defense', 'guardian', (0.11, 0.64, 0.25), CLAN_RANK_KNIGHT),
+            bot('rul', 'Руль', 'defense', 'sage', (0.15, 0.50, 0.35), CLAN_RANK_VASSAL),
         ],
     },
     {
@@ -217,6 +225,10 @@ CLANS = [
             bot('kozyr', 'Козырь', 'attack', 'warrior', (0.50, 0.22, 0.28), CLAN_RANK_BARON),
             bot('ten', 'Тень', 'defense', 'guardian', (0.12, 0.66, 0.22), CLAN_RANK_MARQUIS),
             bot('moneta', 'Монета', 'defense', 'sage', (0.18, 0.48, 0.34), CLAN_RANK_COUNT),
+            bot('lot', 'Лот', 'attack', 'warrior', (0.60, 0.15, 0.25), CLAN_RANK_KNIGHT),
+            bot('kurs', 'Курс', 'attack', 'tactician', (0.54, 0.18, 0.28), CLAN_RANK_VASSAL),
+            bot('sklad', 'Склад', 'defense', 'guardian', (0.13, 0.63, 0.24), CLAN_RANK_KNIGHT),
+            bot('stavka', 'Ставка', 'defense', 'sage', (0.17, 0.47, 0.36), CLAN_RANK_VASSAL),
         ],
     },
 ]
