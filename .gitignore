@@ -4,4 +4,5 @@
 jobs.sqlite
 .env
 territory_bots_state.json
+territory_bots_state_*.json
 territory_bots.pid

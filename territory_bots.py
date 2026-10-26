@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """Автоматические игроки битвы за территорию.
 
-Девять человек одного клана «Северный двор» сами ходят на карту:
-решают задачи, качают атаку или защиту, покупают снаряжение и усиления.
-Защитники расходятся по своим областям, атакующие бьют разные чужие земли,
-сначала самые слабые. Часть нумов они откладывают Североку.
-Если по их земле бьют, клан встаёт на оборону, а Северок покупает клановый щит
+Четыре клана играют сами по себе и друг друга не координируют:
+«Северный двор», «Тихая гавань», «Ржавый якорь» и «Ночной базар».
+Внутри клана защитники держат свои области, атакующие бьют разные чужие земли,
+сначала самые слабые. Часть нумов откладывают своему лидеру.
+Если по их земле бьют, клан встаёт на оборону, а лидер покупает клановый щит
 и проклятие на клан, который область забрал.
 
 Запускаются вместе с сайтом (`python app.py`). Отдельно:
@@ -67,19 +67,36 @@ try:
 except Exception:
     pass
 
-CLAN_NAME = 'Северный двор'
-CLAN_COLOR = '#3d5a80'
-PASSWORD = 'dvor2019'
 PEACE_ENERGY_RESERVE = 3
 # Доля кругов, в которых бот отдаёт часть нумов лидеру. В тревоге отдают сразу.
 TRIBUTE_CHANCE = 0.3
 TRIBUTE_MIN = 250
-# Северок не тратит эти нумы на себя, пока нет нападения: хватает на клановое проклятие.
+# Лидер не тратит эти нумы на себя, пока нет нападения: хватает на клановое проклятие.
 LEADER_WAR_CHEST = 5000
-STATE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'territory_bots_state.json')
+ROOT = os.path.dirname(os.path.abspath(__file__))
 
-# Ники, как у обычных игроков. В бою виден character_name.
-ROSTER = [
+
+def bot(username, character_name, role, ability_class, skill_weights, clan_rank=None, leader=False):
+    return {
+        'username': username,
+        'character_name': character_name,
+        'role': role,
+        'ability_class': ability_class,
+        'skill_weights': skill_weights,
+        'clan_rank': clan_rank,
+        'leader': leader,
+    }
+
+
+# Кланы не делятся планами: у каждого свой состав, пароль и память карты.
+# «Северный двор» пишет в старый файл, чтобы не забыть уже виденные удары.
+CLANS = [
+    {
+        'name': 'Северный двор',
+        'color': '#3d5a80',
+        'password': 'dvor2019',
+        'state_path': os.path.join(ROOT, 'territory_bots_state.json'),
+        'roster': [
     {
         'username': 'severok',
         'character_name': 'Северок',
@@ -161,6 +178,47 @@ ROSTER = [
         'clan_rank': CLAN_RANK_VASSAL,
         'leader': False,
     },
+        ],
+    },
+    {
+        'name': 'Тихая гавань',
+        'color': '#1f6f6a',
+        'password': 'gavan2019',
+        'state_path': os.path.join(ROOT, 'territory_bots_state_gavan.json'),
+        'roster': [
+            bot('mayak', 'Маяк', 'attack', 'warrior', (0.60, 0.15, 0.25), leader=True),
+            bot('shkval', 'Шквал', 'attack', 'tactician', (0.64, 0.12, 0.24), CLAN_RANK_DUKE),
+            bot('shtil', 'Штиль', 'attack', 'warrior', (0.52, 0.20, 0.28), CLAN_RANK_BARON),
+            bot('rif', 'Риф', 'defense', 'guardian', (0.12, 0.64, 0.24), CLAN_RANK_MARQUIS),
+            bot('chaika', 'Чайка', 'defense', 'sage', (0.16, 0.50, 0.34), CLAN_RANK_COUNT),
+        ],
+    },
+    {
+        'name': 'Ржавый якорь',
+        'color': '#8a4b2f',
+        'password': 'yakor2019',
+        'state_path': os.path.join(ROOT, 'territory_bots_state_yakor.json'),
+        'roster': [
+            bot('yakor', 'Якорь', 'attack', 'warrior', (0.66, 0.12, 0.22), leader=True),
+            bot('kryuk', 'Крюк', 'attack', 'tactician', (0.54, 0.20, 0.26), CLAN_RANK_DUKE),
+            bot('kompas', 'Компас', 'attack', 'sage', (0.48, 0.18, 0.34), CLAN_RANK_BARON),
+            bot('bochka', 'Бочка', 'defense', 'guardian', (0.10, 0.68, 0.22), CLAN_RANK_MARQUIS),
+            bot('smola', 'Смола', 'defense', 'guardian', (0.14, 0.60, 0.26), CLAN_RANK_COUNT),
+        ],
+    },
+    {
+        'name': 'Ночной базар',
+        'color': '#5c3d8a',
+        'password': 'bazar2019',
+        'state_path': os.path.join(ROOT, 'territory_bots_state_bazar.json'),
+        'roster': [
+            bot('baryga', 'Барыга', 'attack', 'tactician', (0.56, 0.16, 0.28), leader=True),
+            bot('fishka', 'Фишка', 'attack', 'warrior', (0.66, 0.12, 0.22), CLAN_RANK_DUKE),
+            bot('kozyr', 'Козырь', 'attack', 'warrior', (0.50, 0.22, 0.28), CLAN_RANK_BARON),
+            bot('ten', 'Тень', 'defense', 'guardian', (0.12, 0.66, 0.22), CLAN_RANK_MARQUIS),
+            bot('moneta', 'Монета', 'defense', 'sage', (0.18, 0.48, 0.34), CLAN_RANK_COUNT),
+        ],
+    },
 ]
 
 CLASS_TITLE = {
@@ -223,16 +281,17 @@ def distribute_points(current, total, weights):
 
 
 class Player:
-    def __init__(self, spec):
+    def __init__(self, spec, password):
         self.spec = spec
         self.username = spec['username']
         self.name = spec['character_name']
+        self.password = password
         self.client = app.test_client()
 
     def login(self):
         response = self.client.post('/login', data={
             'username': self.username,
-            'password': PASSWORD,
+            'password': self.password,
         }, follow_redirects=False)
         return response.status_code in (302, 303)
 
@@ -277,12 +336,12 @@ def user_exists(username):
     return with_db(lambda: User.query.filter_by(username=username).first() is not None)
 
 
-def create_user_direct(spec):
+def create_user_direct(spec, password):
     def write():
         if User.query.filter_by(username=spec['username']).first():
             return
         user = User(username=spec['username'], character_name=spec['character_name'])
-        user.set_password(PASSWORD)
+        user.set_password(password)
         db.session.add(user)
         db.session.flush()
         grant_default_territory_shop_items(user)
@@ -290,17 +349,17 @@ def create_user_direct(spec):
     with_db(write)
 
 
-def ensure_player(spec):
-    player = Player(spec)
+def ensure_player(spec, password):
+    player = Player(spec, password)
     if not user_exists(spec['username']):
         response = player.client.post('/register', data={
             'username': spec['username'],
-            'password': PASSWORD,
-            'password_confirm': PASSWORD,
+            'password': password,
+            'password_confirm': password,
             'character_name': spec['character_name'],
         }, follow_redirects=False)
         if response.status_code not in (302, 303) or not user_exists(spec['username']):
-            create_user_direct(spec)
+            create_user_direct(spec, password)
             if not player.login():
                 raise SystemExit(f'Не удалось создать игрока {spec["character_name"]}')
         log(f'{spec["character_name"]} зарегистрировался')
@@ -312,14 +371,14 @@ def ensure_player(spec):
     return player
 
 
-def ensure_clan(players):
+def ensure_clan(players, name, color):
     leader = players[0]
 
     def find():
         user = User.query.filter_by(username=leader.username).first()
         clan = Clan.query.get(user.clan_id) if user and user.clan_id else None
         if clan is None:
-            clan = Clan.query.filter_by(name=CLAN_NAME).first()
+            clan = Clan.query.filter_by(name=name).first()
         if clan is None:
             return {'leader_id': user.id if user else None}
         return {
@@ -333,27 +392,27 @@ def ensure_clan(players):
     info = with_db(find)
     if 'id' not in info:
         code, data = leader.call('post', '/api/clan/create', data={
-            'name': CLAN_NAME,
-            'color': CLAN_COLOR,
+            'name': name,
+            'color': color,
         })
         if not data or not data.get('success'):
             error = (data or {}).get('error') or f'код {code}'
-            raise SystemExit(f'Не удалось создать клан «{CLAN_NAME}»: {error}')
+            raise SystemExit(f'Не удалось создать клан «{name}»: {error}')
         info = {
             'id': data['clan']['id'],
-            'name': CLAN_NAME,
+            'name': name,
             'owner_id': info['leader_id'],
             'leader_id': info['leader_id'],
             'leader_in': True,
         }
-        log(f'{leader.name} основал клан «{CLAN_NAME}»')
+        log(f'{leader.name} основал клан «{name}»')
     elif not info['leader_in']:
         if info['owner_id'] != info['leader_id']:
             raise SystemExit(
                 f'Клан «{info["name"]}» уже есть, но {leader.name} в нём не состоит. '
                 f'Скрипт не забирает чужой клан.'
             )
-    elif info['name'] != CLAN_NAME:
+    elif info['name'] != name:
         log(f'{leader.name} уже в клане «{info["name"]}» — играем им')
 
     clan_id = info['id']
@@ -426,7 +485,8 @@ def battle_is_open():
 class MapWatch:
     """Помнит прочность областей и замечает чужие удары между обходами."""
 
-    def __init__(self):
+    def __init__(self, state_path):
+        self.state_path = state_path
         self.memory = {}
         self.threats = {}
         self.clan_id = None
@@ -434,10 +494,10 @@ class MapWatch:
 
     def load(self, clan_id):
         self.clan_id = clan_id
-        if not os.path.exists(STATE_PATH):
+        if not os.path.exists(self.state_path):
             return
         try:
-            with open(STATE_PATH, 'r', encoding='utf-8') as handle:
+            with open(self.state_path, 'r', encoding='utf-8') as handle:
                 data = json.load(handle)
         except (OSError, json.JSONDecodeError):
             return
@@ -457,7 +517,7 @@ class MapWatch:
             'memory': {str(key): [owner, strength] for key, (owner, strength) in self.memory.items()},
             'threats': {str(key): value for key, value in self.threats.items()},
         }
-        with open(STATE_PATH, 'w', encoding='utf-8') as handle:
+        with open(self.state_path, 'w', encoding='utf-8') as handle:
             json.dump(payload, handle, ensure_ascii=False, indent=2)
 
     def observe(self, clan_id, regions):
@@ -605,12 +665,13 @@ def plan_round(players, regions, threats, clan_id):
     return jobs
 
 
-def describe_plan(jobs, alert):
+def describe_plan(jobs, alert, players):
     if not jobs:
         return 'На карте нет открытых областей'
+    names = {player.username: player.name for player in players}
     bits = []
     for username, (action, region) in jobs.items():
-        player = next(item for item in ROSTER if item['username'] == username)
+        player = {'character_name': names.get(username, username)}
         if action == 'defend':
             verb = 'держит'
         elif action == 'retake':
@@ -1114,14 +1175,18 @@ def maybe_build(leader, clan_id, regions, structures, threats, nums):
         log(f'{leader.name} построил деревню в «{target["name"]}» за {cost} нумов')
 
 
-def greet_once(players, watch):
+def greet_once(players, watch, clan_name):
     if watch.greeted:
         return
+    defenders = [player for player in players if player.spec['role'] == 'defense']
+    attackers = [player for player in players if player.spec['role'] == 'attack' and not player.spec['leader']]
     lines = [
-        (players[0], 'Все в сборе. Карту смотрим, в чужие толстые области зря не лезем.'),
-        (players[3], 'Слабые наши области подержу я и Кремень.'),
-        (players[1], 'Нейтральные беру на себя, если что — зовите.'),
+        (players[0], f'«{clan_name}» на карте. В чужие толстые области без нужды не лезем.'),
     ]
+    if defenders:
+        lines.append((defenders[0], 'Слабые наши области держим мы, защитники.'))
+    if attackers:
+        lines.append((attackers[0], 'Чужие слабые области беру я. Если по нашим бьют — зовите.'))
     for player, text in lines:
         _code, data = player.call('post', '/api/clan/chat', json={'text': text})
         if not data or not data.get('success'):
@@ -1134,7 +1199,7 @@ def clan_has_structure(clan_id, regions, structures):
     return any(region['owner'] == clan_id and region['index'] in structures for region in regions)
 
 
-def run_round(players, clan_id, watch, args):
+def run_round(players, clan_id, watch, args, clan_name):
     players[0].client.get('/territory-battle')
     regions, structures = load_map()
     news, cleared = watch.observe(clan_id, regions)
@@ -1156,7 +1221,7 @@ def run_round(players, clan_id, watch, args):
     alert = bool(watch.threats)
     active_players = [player for player, _user in users]
     jobs = plan_round(active_players, regions, watch.threats, clan_id)
-    log(describe_plan(jobs, alert))
+    log(f'«{clan_name}». {describe_plan(jobs, alert, active_players)}')
     update_marker(players[0], clan_id, jobs)
 
     registration_on, capture_on = battle_is_open()
@@ -1229,13 +1294,8 @@ def run_round(players, clan_id, watch, args):
     own = [region for region in regions if region['owner'] == clan_id and not region['locked']]
     strength = sum(region['strength'] for region in own)
     if did or alert:
-        log(f'«{CLAN_NAME}» держит {len(own)} обл., суммарная прочность {strength}')
+        log(f'«{clan_name}» держит {len(own)} обл., суммарная прочность {strength}')
     return did
-
-
-def _set_password(value):
-    global PASSWORD
-    PASSWORD = value
 
 
 # Локальное время сервера (МСК). Коротко утром и в обед, долго вечером, ночью спят.
@@ -1275,64 +1335,74 @@ def next_active_start(now=None):
 
 
 def wait_until_active():
-    """Ждёт ближайшее окно игры. Пока клан спит, по карте не ходит."""
+    """Ждёт ближайшее окно игры. Пока кланы спят, по карте не ходят."""
     import time
     slept = False
     while not active_period():
         start, name = next_active_start()
         if not slept:
-            log(f'Клан спит до {start:%H:%M} ({name})')
+            log(f'Кланы спят до {start:%H:%M} ({name})')
             slept = True
         delay = (start - datetime.now()).total_seconds()
         if delay <= 0:
             continue
         time.sleep(min(delay, 30))
     if slept:
-        log(f'Клан проснулся: {active_period()}')
+        log(f'Кланы проснулись: {active_period()}')
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Клан «Северный двор» играет в битву за территорию')
+    parser = argparse.ArgumentParser(description='Кланы ботов играют в битву за территорию')
     parser.add_argument('--once', action='store_true', help='Один обход карты и выход')
     parser.add_argument('--correct-chance', type=float, default=0.75, help='Шанс верного ответа, 0..1')
     parser.add_argument('--interval', type=int, default=20, help='Пауза между обходами, секунды')
     parser.add_argument('--actions', type=int, default=0, help='Сколько задач на человека за обход. 0 — пока есть энергия')
-    parser.add_argument('--password', default=PASSWORD, help='Общий пароль этих игроков')
+    parser.add_argument('--password', default=None, help='Если задан, один пароль для всех кланов')
     args = parser.parse_args()
     if not 0 <= args.correct_chance <= 1:
         raise SystemExit('--correct-chance должен быть от 0 до 1')
     if args.interval < 5:
         raise SystemExit('--interval не меньше 5 секунд')
 
-    _set_password(args.password)
+    playing = []
+    for clan in CLANS:
+        password = args.password or clan['password']
+        log(f'Клан «{clan["name"]}». Пароль игроков задан в скрипте, в чат его не пишем.')
+        for spec in clan['roster']:
+            role = 'атака' if spec['role'] == 'attack' else 'защита'
+            title = CLASS_TITLE.get(spec['ability_class'], spec['ability_class'])
+            place = 'основатель' if spec['leader'] else role
+            log(f'  {spec["character_name"]} ({spec["username"]}) — {place}, путь {title}')
+        players = [ensure_player(spec, password) for spec in clan['roster']]
+        clan_id = ensure_clan(players, clan['name'], clan['color'])
+        watch = MapWatch(clan['state_path'])
+        watch.load(clan_id)
+        greet_once(players, watch, clan['name'])
+        playing.append({
+            'name': clan['name'],
+            'players': players,
+            'clan_id': clan_id,
+            'watch': watch,
+        })
 
-    log(f'Клан «{CLAN_NAME}». Пароль игроков задан в скрипте, в чат его не пишем.')
-    for spec in ROSTER:
-        role = 'атака' if spec['role'] == 'attack' else 'защита'
-        title = CLASS_TITLE.get(spec['ability_class'], spec['ability_class'])
-        place = 'основатель' if spec['leader'] else role
-        log(f'  {spec["character_name"]} ({spec["username"]}) — {place}, путь {title}')
-
-    players = [ensure_player(spec) for spec in ROSTER]
-    clan_id = ensure_clan(players)
-    watch = MapWatch()
-    watch.load(clan_id)
-    greet_once(players, watch)
-
-    log('Расписание: утро 08:00–09:00, обед 13:00–14:00, вечер 17:00–22:00. В остальное время клан спит.')
+    log('Расписание: утро 08:00–09:00, обед 13:00–14:00, вечер 17:00–22:00. В остальное время кланы спят.')
     idle = 0
     while True:
         try:
             if not args.once:
                 wait_until_active()
-            did = run_round(players, clan_id, watch, args)
+            did = False
+            threatened = False
+            for clan in playing:
+                did = run_round(clan['players'], clan['clan_id'], clan['watch'], args, clan['name']) or did
+                threatened = threatened or bool(clan['watch'].threats)
         except KeyboardInterrupt:
             log('Остановились')
             return
         if args.once:
             return
         pause = args.interval
-        if not did and not watch.threats:
+        if not did and not threatened:
             idle += 1
             pause = max(args.interval, 45)
             if idle % 4 == 1:

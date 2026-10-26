@@ -10308,7 +10308,7 @@ def _start_territory_bots(require_reloader=True):
             fh.write(str(proc.pid))
     except OSError:
         pass
-    message = f'Боты клана «Северный двор» запущены, pid {proc.pid}. Ходы пишутся в app.log.'
+    message = f'Боты четырёх кланов запущены, pid {proc.pid}. Ходы пишутся в app.log.'
     print(message)
     logger.info(message)
     return proc
