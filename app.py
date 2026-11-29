@@ -8498,7 +8498,9 @@ def api_territory_apply_action():
         return jsonify({
             'success': True, 'correct': False,
             'owner_clan_id': state.owner_clan_id, 'strength': state.strength,
-            'current_energy': current_energy
+            'current_energy': current_energy,
+            'power': power,
+            'is_attack': not is_own_region,
         })
     # Множители опыта и нумов от баффов
     xp_mult = 1 + (mult['xp_reward_pct'] / 100.0)
@@ -8566,6 +8568,8 @@ def api_territory_apply_action():
         'player_damage': current_user.damage,
         'player_defense': current_user.defense,
         'newly_unlocked': newly,
+        'power': power,
+        'is_attack': not is_own_region,
     })
 
 

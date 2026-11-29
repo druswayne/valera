@@ -1511,7 +1511,7 @@ body { font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Times New Ro
     border-radius: 4px;
     font-weight: bold;
     font-family: 'Cinzel', Georgia, serif;
-    z-index: 1001;
+    z-index: 1003;
     opacity: 0;
     transition: transform 0.3s, opacity 0.3s;
     border: 2px solid rgba(0,0,0,0.2);
@@ -1805,6 +1805,345 @@ body { font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Times New Ro
 }
 .admin-chat-modal .modal-chat-close:hover { background: rgba(92,64,51,0.3); color: #3d2914; }
 
+body.siege-locked { overflow: hidden; }
+
+.siege-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(6, 5, 3, 0.97);
+    padding: 14px 16px;
+    box-sizing: border-box;
+}
+.siege-overlay.open {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: safe center;
+    overflow: auto;
+}
+.siege-window {
+    width: min(980px, 100%);
+    height: min(52vh, 480px);
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: #1a140e;
+    border: 3px solid #8b6914;
+    box-shadow: 0 0 0 1px #3d2914, 0 18px 50px rgba(0,0,0,0.55);
+    border-radius: 4px;
+    overflow: hidden;
+}
+.siege-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    background: linear-gradient(180deg, #4a3520 0%, #2c1c10 100%);
+    border-bottom: 2px solid #8b6914;
+    flex-shrink: 0;
+}
+.siege-side-tag {
+    flex-shrink: 0;
+    padding: 4px 10px;
+    border: 1px solid #d4a84b;
+    color: #f0d78c;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+.siege-heading { flex: 1; min-width: 0; }
+.siege-title {
+    margin: 0;
+    color: #f4e4bc;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.siege-owner {
+    margin: 2px 0 0;
+    color: #c4b098;
+    font-size: 0.82rem;
+}
+.siege-retreat {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    background: transparent;
+    color: #e8d5a3;
+    border: 1px solid #8b6914;
+    border-radius: 3px;
+    font-family: 'Cinzel', Georgia, serif;
+    cursor: pointer;
+}
+.siege-retreat:hover { color: #fff4d2; border-color: #d4a84b; }
+.siege-retreat:disabled { opacity: 0.45; cursor: default; }
+.siege-battlefield {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    background: #16294a;
+}
+.siege-battlefield svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+.siege-battlefield.is-defend #siegeArmy { filter: grayscale(0.55) brightness(0.8); }
+.siege-battlefield.is-defend #sgBallista { filter: drop-shadow(0 0 6px #e0aa4e); }
+.siege-battlefield.is-breached #sgPortcullis { transform: translateY(-46px); transform-box: fill-box; transform-origin: center bottom; }
+.siege-battlefield.is-breached #sgKeepFlag { transform: rotate(65deg); transform-box: fill-box; transform-origin: left top; }
+.siege-battlefield.is-breached #siegeCastleFlag { animation: none; }
+#sgChunk { transition: transform 0.7s ease-in, opacity 0.7s ease-in; }
+#sgChunk.fallen { transform: translate(26px, 150px) rotate(9deg); opacity: 0.15; }
+.sg-crack { stroke-dasharray: 200; stroke-dashoffset: 200; transition: stroke-dashoffset 0.7s ease; }
+.sg-crack.show { stroke-dashoffset: 0; }
+.sg-cloud { animation: sg-drift linear infinite; }
+.sg-cloud.c1 { animation-duration: 68s; animation-delay: -24s; opacity: 0.85; }
+.sg-cloud.c2 { animation-duration: 85s; animation-delay: -40s; opacity: 0.55; }
+.sg-cloud.c3 { animation-duration: 115s; animation-delay: -70s; opacity: 0.7; }
+@keyframes sg-drift { from { transform: translateX(-320px); } to { transform: translateX(1920px); } }
+.sg-sun-glow { animation: sg-sun 7s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes sg-sun { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
+.sg-ray { animation: sg-ray 9s ease-in-out infinite; }
+.sg-ray-b { animation-delay: -4s; }
+@keyframes sg-ray { 0%, 100% { opacity: 0.06; } 50% { opacity: 0.13; } }
+.sg-star { animation: sg-twinkle 3.4s ease-in-out infinite; }
+.sg-star:nth-child(2n) { animation-duration: 4.6s; }
+.sg-star:nth-child(3n) { animation-delay: -1.2s; }
+@keyframes sg-twinkle { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.75; } }
+.sg-pennant { transform-box: fill-box; transform-origin: left center; animation: sg-flap 4s ease-in-out infinite; }
+#armyPennant { animation-duration: 3.1s; }
+@keyframes sg-flap { 0%, 100% { transform: skewY(-3deg); } 50% { transform: skewY(4deg); } }
+.sg-glint { animation: sg-flow linear infinite; }
+@keyframes sg-flow { to { stroke-dashoffset: -84; } }
+.sg-grass { transform-box: fill-box; transform-origin: bottom center; animation: sg-sway 3.6s ease-in-out infinite; }
+@keyframes sg-sway { 0%, 100% { transform: skewX(-3deg); } 50% { transform: skewX(4deg); } }
+.sg-flame { transform-box: fill-box; transform-origin: center bottom; animation: sg-burn 0.34s ease-in-out infinite; }
+.sg-flame.b { animation-duration: 0.41s; animation-delay: -0.15s; }
+@keyframes sg-burn { 0%, 100% { transform: scaleY(0.92); } 50% { transform: scaleY(1.14); } }
+.sg-fly { animation: sg-fly 5.5s ease-in-out infinite; }
+@keyframes sg-fly { 0%, 100% { opacity: 0.2; transform: translateY(0); } 50% { opacity: 0.85; transform: translateY(-14px); } }
+.sg-soldier { transform-box: fill-box; transform-origin: center bottom; animation: sg-idle 3.2s ease-in-out infinite; }
+.sg-soldier.s2 { animation-delay: -0.6s; }
+.sg-soldier.s3 { animation-delay: -1.3s; }
+.sg-soldier.s4 { animation-delay: -1.9s; }
+.sg-soldier.s5 { animation-delay: -2.4s; }
+@keyframes sg-idle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+.sg-bird { animation: sg-cross 34s linear infinite; }
+.sg-wing { transform-box: fill-box; transform-origin: center; animation: sg-wing 0.5s ease-in-out infinite; }
+@keyframes sg-cross { from { transform: translateX(-80px); } to { transform: translateX(1700px); } }
+@keyframes sg-wing { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.35); } }
+.siege-tag {
+    position: absolute;
+    z-index: 8;
+    bottom: 8px;
+    padding: 2px 8px;
+    background: rgba(20, 16, 10, 0.72);
+    color: #f2e6c8;
+    font-family: Georgia, Palatino, 'Times New Roman', serif;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    pointer-events: none;
+}
+.siege-tag.tag-left { left: 10px; }
+.siege-tag.tag-right { right: 10px; }
+.siege-battlefield.is-attack .tag-left,
+.siege-battlefield.is-defend .tag-right {
+    box-shadow: 0 0 0 1px #e0aa4e;
+    color: #f4cf7a;
+}
+.siege-floater {
+    position: absolute;
+    z-index: 9;
+    font-family: Georgia, Palatino, 'Times New Roman', serif;
+    font-size: 1.45rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-shadow: 0 2px 0 #1a120c;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+    -webkit-text-stroke: 0;
+}
+.siege-floater.attack.hit { left: 58%; top: 28%; color: #d4503c; }
+.siege-floater.attack.miss { left: 72%; top: 8%; color: #f2e6c8; }
+.siege-floater.defend.hit { left: 16%; top: 42%; color: #8fc06a; }
+.siege-floater.defend.miss { left: 6%; top: 12%; color: #f2e6c8; }
+.siege-floater.show { animation: siege-float 1.6s ease-out forwards; }
+@keyframes siege-float {
+    0% { opacity: 0; transform: translateY(10px); }
+    12% { opacity: 1; transform: translateY(0); }
+    72% { opacity: 1; transform: translateY(-6px); }
+    100% { opacity: 0; transform: translateY(-24px); }
+}
+.siege-sound { margin-right: 8px; }
+@media (prefers-reduced-motion: reduce) {
+    .sg-cloud, .sg-sun-glow, .sg-ray, .sg-star, .sg-pennant, .sg-glint,
+    .sg-grass, .sg-flame, .sg-fly, .sg-soldier, .sg-bird, .sg-wing { animation: none; }
+    .siege-bar.is-low #siegeBarFill { animation: none; }
+}
+.siege-bars {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 12px;
+    background: #24180f;
+    border-top: 2px solid #8b6914;
+    color: #f4e4bc;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+.siege-stat { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+.siege-stat #siegeStatLabel {
+    font-family: 'Cinzel', Georgia, serif;
+    white-space: nowrap;
+}
+.siege-bar {
+    position: relative;
+    flex: 1;
+    height: 10px;
+    background: #3a2a1c;
+    border: 1px solid #6b5330;
+    min-width: 60px;
+    overflow: hidden;
+}
+.siege-bar div {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    width: 0;
+}
+#siegeBarGhost { background: #d4503c; z-index: 0; }
+#siegeBarFill {
+    z-index: 1;
+    background: linear-gradient(180deg, #f4cf7a, #e0aa4e);
+    transition: width 0.4s ease;
+}
+.siege-bar.is-low #siegeBarFill {
+    background: #d4503c;
+    animation: sg-bar-pulse 0.8s ease-in-out infinite;
+}
+@keyframes sg-bar-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.siege-power {
+    font-family: 'Cinzel', Georgia, serif;
+    color: #d4a84b;
+    white-space: nowrap;
+}
+.siege-facts {
+    width: min(980px, 100%);
+    margin-top: 6px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    flex-shrink: 0;
+}
+.siege-fact {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    background: rgba(36, 24, 15, 0.92);
+    border: 1px solid #8b6914;
+    border-radius: 3px;
+    padding: 3px 7px;
+    min-width: 0;
+}
+.siege-fact span {
+    flex-shrink: 0;
+    color: #c4b098;
+    font-size: 0.62rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    font-family: 'Cinzel', Georgia, serif;
+}
+.siege-fact strong {
+    color: #f4e4bc;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.2;
+    min-width: 0;
+}
+.siege-fact-wide { grid-column: 1 / -1; }
+.siege-charge {
+    width: min(980px, 100%);
+    margin-top: 8px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    background: linear-gradient(180deg, #f4e4bc 0%, #e8d5a3 100%);
+    border: 2px solid #3d2914;
+    box-shadow: 0 0 0 3px #5c4033;
+    border-radius: 4px;
+    flex-shrink: 0;
+}
+.siege-charge[hidden] { display: none; }
+.siege-charge p {
+    margin: 0;
+    color: #3d2914;
+    font-size: 0.95rem;
+}
+.siege-charge-btn {
+    flex-shrink: 0;
+    padding: 10px 22px;
+    background: linear-gradient(145deg, #4a3520 0%, #3d2914 100%);
+    color: #d4a84b;
+    border: 2px solid #5c4033;
+    border-radius: 4px;
+    font-family: 'Cinzel', Georgia, serif;
+    font-weight: bold;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+}
+.siege-charge-btn:hover { color: #e8c86a; }
+.siege-charge-btn:disabled { opacity: 0.6; cursor: default; }
+.siege-last {
+    width: min(980px, 100%);
+    margin: 6px 0 0;
+    padding: 7px 10px;
+    background: rgba(36, 24, 15, 0.92);
+    border: 1px solid #8b6914;
+    color: #f0d78c;
+    font-size: 0.88rem;
+    flex-shrink: 0;
+}
+.siege-last:empty { display: none; }
+.task-modal-overlay.in-siege {
+    position: relative;
+    inset: auto;
+    width: min(980px, 100%);
+    height: auto;
+    margin: 10px 0 0;
+    padding: 0;
+    background: transparent;
+    align-items: stretch;
+    justify-content: center;
+    z-index: 2;
+    pointer-events: none;
+    flex-shrink: 0;
+}
+.siege-overlay .task-modal-overlay.in-siege:not(.open) { display: none; }
+.task-modal-overlay.in-siege .task-modal {
+    pointer-events: auto;
+    max-width: none;
+    width: 100%;
+    max-height: min(42vh, 440px);
+    margin: 0;
+}
+.task-modal-footer .submit-task-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+    transform: none;
+}
+
 @media (max-width: 600px) {
     .territory-page { padding: 12px; }
     .territory-page h1 { font-size: 1.4rem; letter-spacing: 0.04em; }
@@ -1911,6 +2250,17 @@ body { font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Times New Ro
     .admin-chat-modal .clan-chat-form textarea { min-height: 44px; padding: 12px 14px; }
     .admin-chat-modal .clan-chat-form textarea { min-height: 72px; }
     .admin-chat-modal .clan-chat-form button[type="submit"] { min-height: 44px; }
+    .siege-overlay { padding: 8px 8px 0; }
+    .siege-window { height: 42vh; }
+    .siege-title { font-size: 0.92rem; }
+    .siege-owner { display: none; }
+    .siege-side-tag { font-size: 0.68rem; padding: 3px 6px; }
+    .siege-facts { grid-template-columns: 1fr 1fr; }
+    .siege-fact strong { font-size: 0.78rem; }
+    .siege-charge { flex-direction: column; align-items: stretch; padding: 12px; }
+    .siege-charge-btn { min-height: 44px; }
+    .task-modal-overlay.in-siege { width: 100%; margin-top: 8px; }
+    .task-modal-overlay.in-siege .task-modal { max-height: min(46vh, 360px); }
 }
 </style>
 {% endblock %}
@@ -2034,7 +2384,7 @@ body { font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Times New Ro
                 <span><strong>Атака:</strong> <span id="playerCardDamage">{{ current_user.damage }}</span></span>
                 <span><strong>Защита:</strong> <span id="playerCardDefense">{{ current_user.defense }}</span></span>
                 {% if current_energy is not none and energy_max is not none %}
-                <span class="territory-player-energy" title="Энергия: 1 за задачу. Восстанавливается каждые 30 мин (+20% от макс.).">⚡ <span id="energyDisplay">{{ current_energy }}</span>/{{ energy_max }}</span>
+                <span class="territory-player-energy" title="Энергия: 1 за задачу. Восстанавливается каждые 30 мин (+20% от макс.).">⚡ <span id="energyDisplay">{{ current_energy }}</span>/<span id="energyMaxDisplay">{{ energy_max }}</span></span>
                 {% endif %}
             </div>
         </div>
@@ -2280,6 +2630,342 @@ body { font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Times New Ro
     {% if user_logged_in and current_user.clan_id %}
     <button type="button" class="floating-chat-btn" id="battleFloatingChatBtn" aria-label="Чат с кланом" title="Чат с кланом" data-clan-id="{{ current_user.clan_id if (user_logged_in and current_user.clan_id) else '' }}">💬<span class="chat-unread-badge" id="battleClanChatUnreadBadge" aria-hidden="true" title="Есть новые сообщения"></span></button>
     {% endif %}
+</div>
+
+<!-- Осада области: экран в духе битвы Heroes 3 -->
+<div class="siege-overlay" id="siegeOverlay" aria-hidden="true">
+    <div class="siege-window" role="dialog" aria-labelledby="siegeTitle">
+        <header class="siege-top">
+            <div class="siege-side-tag" id="siegeSideTag">Осада</div>
+            <div class="siege-heading">
+                <h2 class="siege-title" id="siegeTitle">Область</h2>
+                <p class="siege-owner" id="siegeOwnerLine"></p>
+            </div>
+            <button type="button" class="siege-retreat siege-sound" id="siegeSound" aria-pressed="true">Звук</button>
+            <button type="button" class="siege-retreat" id="siegeRetreat">Отступить</button>
+        </header>
+        <div class="siege-battlefield" id="siegeField">
+            <svg id="siegeSvg" viewBox="0 0 1600 640" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Поле осады">
+                <defs>
+                    <linearGradient id="sgSky" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#16294a"/>
+                        <stop offset="0.38" stop-color="#2f5878"/>
+                        <stop offset="0.62" stop-color="#6f95a3"/>
+                        <stop offset="0.82" stop-color="#e8a35c"/>
+                        <stop offset="1" stop-color="#f6c479"/>
+                    </linearGradient>
+                    <radialGradient id="sgSunCore" cx="50%" cy="50%" r="50%">
+                        <stop offset="0" stop-color="#fff6dc"/>
+                        <stop offset="1" stop-color="#ffc978"/>
+                    </radialGradient>
+                    <radialGradient id="sgSunGlow" cx="50%" cy="50%" r="50%">
+                        <stop offset="0" stop-color="#ffd9a0" stop-opacity="0.65"/>
+                        <stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/>
+                    </radialGradient>
+                    <linearGradient id="sgWall" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#c2b9a8"/>
+                        <stop offset="0.55" stop-color="#9aa0a8"/>
+                        <stop offset="1" stop-color="#7e8590"/>
+                    </linearGradient>
+                    <linearGradient id="sgRoof" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#d0503c"/>
+                        <stop offset="1" stop-color="#8e2a20"/>
+                    </linearGradient>
+                    <linearGradient id="sgGround" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#8f6d40"/>
+                        <stop offset="0.55" stop-color="#6b4c2a"/>
+                        <stop offset="1" stop-color="#4a341e"/>
+                    </linearGradient>
+                    <linearGradient id="sgFront" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#5e4326"/>
+                        <stop offset="1" stop-color="#3c2a16"/>
+                    </linearGradient>
+                    <linearGradient id="sgWater" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#4d8ba0"/>
+                        <stop offset="1" stop-color="#1d4257"/>
+                    </linearGradient>
+                    <pattern id="sgMason" width="46" height="26" patternUnits="userSpaceOnUse">
+                        <path d="M0 26H46M0 0V26M23 0V26" stroke="#000" stroke-opacity="0.16" stroke-width="2" fill="none"/>
+                        <path d="M0 1H46" stroke="#fff" stroke-opacity="0.12" stroke-width="1"/>
+                    </pattern>
+                    <radialGradient id="sgFlame" cx="50%" cy="80%" r="60%">
+                        <stop offset="0" stop-color="#fff0b3"/>
+                        <stop offset="0.45" stop-color="#ffb347"/>
+                        <stop offset="1" stop-color="#e2662a" stop-opacity="0"/>
+                    </radialGradient>
+                    <filter id="sgGrain" x="0" y="0" width="100%" height="100%">
+                        <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="4"/>
+                    </filter>
+                    <radialGradient id="sgVig" cx="50%" cy="42%" r="72%">
+                        <stop offset="0.58" stop-color="#1a0c04" stop-opacity="0"/>
+                        <stop offset="1" stop-color="#1a0c04" stop-opacity="0.45"/>
+                    </radialGradient>
+                    <clipPath id="sgMoatClip"><path d="M930 508 Q1250 496 1570 508 L1570 552 Q1250 566 930 552 Z"/></clipPath>
+                </defs>
+                <rect width="1600" height="640" fill="url(#sgSky)"/>
+                <g id="sgStars">
+                    <circle class="sg-star" cx="120" cy="36" r="1.2" fill="#fff6dc"/>
+                    <circle class="sg-star" cx="260" cy="70" r="1.2" fill="#fff6dc"/>
+                    <circle class="sg-star" cx="410" cy="28" r="1.2" fill="#fff6dc"/>
+                    <circle class="sg-star" cx="560" cy="84" r="1.2" fill="#fff6dc"/>
+                    <circle class="sg-star" cx="980" cy="40" r="1.2" fill="#fff6dc"/>
+                    <circle class="sg-star" cx="1180" cy="78" r="1.2" fill="#fff6dc"/>
+                    <circle class="sg-star" cx="1360" cy="30" r="1.2" fill="#fff6dc"/>
+                    <circle class="sg-star" cx="1500" cy="64" r="1.2" fill="#fff6dc"/>
+                </g>
+                <g transform="translate(870 150)">
+                    <circle class="sg-sun-glow" r="150" fill="url(#sgSunGlow)"/>
+                    <circle r="36" fill="url(#sgSunCore)"/>
+                </g>
+                <polygon class="sg-ray" points="870,150 290,470 470,470" fill="#f6c479"/>
+                <polygon class="sg-ray sg-ray-b" points="870,150 560,500 780,470" fill="#fff6dc"/>
+                <g transform="translate(180 90)"><g class="sg-cloud c1">
+                    <ellipse cx="0" cy="10" rx="70" ry="18" fill="#f6e7cf"/>
+                    <ellipse cx="40" cy="0" rx="46" ry="22" fill="#fff6ea"/>
+                </g></g>
+                <g transform="translate(620 54)"><g class="sg-cloud c2">
+                    <ellipse cx="0" cy="12" rx="90" ry="16" fill="#f3d7b4"/>
+                    <ellipse cx="36" cy="0" rx="40" ry="18" fill="#fff1dc"/>
+                </g></g>
+                <g transform="translate(1100 100)"><g class="sg-cloud c3">
+                    <ellipse cx="0" cy="8" rx="60" ry="14" fill="#f6e7cf"/>
+                    <ellipse cx="28" cy="0" rx="34" ry="16" fill="#fff6ea"/>
+                </g></g>
+                <g class="sg-bird">
+                    <path class="sg-wing" d="M40 70 l14 8 l14 -8" fill="none" stroke="#1a2438" stroke-width="2"/>
+                    <path class="sg-wing" d="M78 78 l12 7 l12 -7" fill="none" stroke="#1a2438" stroke-width="2"/>
+                </g>
+                <path d="M0 300 L180 210 L340 280 L520 190 L700 270 L860 200 L1040 280 L1240 210 L1420 270 L1600 220 V360 H0 Z" fill="#2c4a63"/>
+                <path d="M0 340 L220 250 L420 330 L640 240 L860 320 L1100 250 L1320 330 L1600 260 V400 H0 Z" fill="#35566b"/>
+                <path d="M0 430 Q280 340 560 420 T1120 400 T1600 430 V520 H0 Z" fill="#3a5f40"/>
+                <path d="M0 470 Q360 390 720 460 T1600 450 V560 H0 Z" fill="#4d7a50"/>
+                <path d="M0 470 Q360 390 720 460 T1600 450" fill="none" stroke="#d9a441" stroke-opacity="0.22" stroke-width="8"/>
+                <rect x="0" y="470" width="1600" height="170" fill="url(#sgGround)"/>
+                <path d="M80 530 Q420 500 760 520 T1280 500" fill="none" stroke="#a3814f" stroke-opacity="0.4" stroke-width="28" stroke-linecap="round"/>
+                <path d="M120 536 Q460 512 800 528" fill="none" stroke="#4a341e" stroke-opacity="0.35" stroke-width="3"/>
+                <g id="siegeCastleShake">
+                    <ellipse cx="1220" cy="498" rx="300" ry="16" fill="#1a0c04" opacity="0.22"/>
+                    <polygon points="1150,250 1240,168 1330,250" fill="url(#sgRoof)"/>
+                    <polygon points="1240,168 1330,250 1240,250" fill="#000" opacity="0.22"/>
+                    <rect x="1172" y="250" width="136" height="70" fill="url(#sgWall)"/>
+                    <rect x="1224" y="268" width="16" height="22" fill="#ffca7a"/>
+                    <rect x="1288" y="268" width="16" height="22" fill="#ffca7a"/>
+                    <rect x="1264" y="214" width="14" height="28" fill="#6b5330"/>
+                    <g transform="translate(1271 168)">
+                        <g id="sgKeepFlag">
+                            <line x1="0" y1="0" x2="0" y2="46" stroke="#4a341e" stroke-width="3"/>
+                            <path id="siegeCastleFlag" class="sg-pennant" d="M2 4 h34 l-8 12 l8 12 h-34 z" fill="#8e2a20"/>
+                            <path d="M14 10 l5 6 l-5 6 l-5 -6 z" fill="#e0aa4e"/>
+                        </g>
+                    </g>
+                    <polygon points="950,250 1005,168 1060,250" fill="url(#sgRoof)"/>
+                    <polygon points="1005,168 1060,250 1005,250" fill="#000" opacity="0.22"/>
+                    <polygon points="1380,250 1435,168 1490,250" fill="url(#sgRoof)"/>
+                    <polygon points="1435,168 1490,250 1435,250" fill="#000" opacity="0.22"/>
+                    <rect x="962" y="250" width="86" height="238" fill="url(#sgWall)"/>
+                    <rect x="962" y="250" width="86" height="238" fill="url(#sgMason)"/>
+                    <path d="M962 250 V488" stroke="#ffd9a0" stroke-opacity="0.5" stroke-width="4"/>
+                    <rect x="1392" y="250" width="86" height="238" fill="url(#sgWall)"/>
+                    <rect x="1392" y="250" width="86" height="238" fill="url(#sgMason)"/>
+                    <path id="sgHole" d="M1284 330 L1320 318 L1368 340 L1380 470 L1290 488 Z" fill="#24180f"/>
+                    <g id="sgChunk">
+                        <rect x="1284" y="318" width="96" height="170" fill="url(#sgWall)"/>
+                        <rect x="1284" y="318" width="96" height="170" fill="url(#sgMason)"/>
+                    </g>
+                    <rect x="1048" y="318" width="236" height="170" fill="url(#sgWall)"/>
+                    <rect x="1048" y="318" width="236" height="170" fill="url(#sgMason)"/>
+                    <g fill="#c2b9a8">
+                        <rect x="1056" y="300" width="24" height="18"/><rect x="1088" y="300" width="24" height="18"/>
+                        <rect x="1120" y="300" width="24" height="18"/><rect x="1152" y="300" width="24" height="18"/>
+                        <rect x="1184" y="300" width="24" height="18"/><rect x="1216" y="300" width="24" height="18"/>
+                        <rect x="1248" y="300" width="24" height="18"/><rect x="1316" y="300" width="24" height="18"/>
+                        <rect x="1348" y="300" width="24" height="18"/>
+                    </g>
+                    <path d="M1048 318 H1380" stroke="#ffd9a0" stroke-opacity="0.45" stroke-width="3"/>
+                    <path class="sg-crack" id="sgCrack1" d="M1124 360 l8 28 l-10 22 l12 30" fill="none" stroke="#2a2118" stroke-width="3" stroke-linecap="round"/>
+                    <path class="sg-crack" id="sgCrack2" d="M1210 348 l-6 24 l14 20 l-8 36" fill="none" stroke="#2a2118" stroke-width="3.2" stroke-linecap="round"/>
+                    <path class="sg-crack" id="sgCrack3" d="M1336 356 l10 20 l-12 28 l8 24" fill="none" stroke="#2a2118" stroke-width="3.4" stroke-linecap="round"/>
+                    <ellipse id="sgSoot" cx="1210" cy="400" rx="36" ry="22" fill="#2a2118" opacity="0"/>
+                    <path d="M1148 488 v-70 a36 36 0 0 1 72 0 v70 z" fill="#24180f"/>
+                    <g id="sgPortcullis" stroke="#c2b9a8" stroke-width="3">
+                        <path d="M1156 430 V488 M1170 424 V488 M1184 424 V488 M1198 424 V488 M1212 430 V488"/>
+                        <path d="M1156 446 H1212 M1156 466 H1212"/>
+                    </g>
+                    <circle cx="1208" cy="456" r="5" fill="none" stroke="#e0aa4e" stroke-width="2"/>
+                    <g transform="translate(1124 430)">
+                        <path d="M0 20 h8 l6 -16" stroke="#4a341e" stroke-width="3" fill="none"/>
+                        <path class="sg-flame" d="M10 -2 C14 8 6 10 10 20 C16 8 18 6 14 -4 C12 2 10 0 10 -2 Z" fill="url(#sgFlame)"/>
+                    </g>
+                    <g transform="translate(1236 430)">
+                        <path d="M0 20 h8 l6 -16" stroke="#4a341e" stroke-width="3" fill="none"/>
+                        <path class="sg-flame b" d="M10 -2 C14 8 6 10 10 20 C16 8 18 6 14 -4 C12 2 10 0 10 -2 Z" fill="url(#sgFlame)"/>
+                    </g>
+                    <g id="sgBallista" transform="translate(1042 296)">
+                        <rect x="-28" y="10" width="56" height="8" rx="2" fill="#4a341e"/>
+                        <path d="M-30 2 Q0 -16 30 2" fill="none" stroke="#c2b9a8" stroke-width="5"/>
+                        <path d="M-30 2 Q0 14 30 2" fill="none" stroke="#8f6d40" stroke-width="4"/>
+                        <line id="sgString" x1="-14" y1="2" x2="14" y2="2" stroke="#f2e6c8" stroke-width="2"/>
+                        <line id="sgBoltLoad" x1="-22" y1="2" x2="12" y2="2" stroke="#e0aa4e" stroke-width="3"/>
+                        <polygon points="12,-3 20,2 12,7" fill="#f4cf7a"/>
+                    </g>
+                </g>
+                <g clip-path="url(#sgMoatClip)">
+                    <use href="#siegeCastleShake" transform="translate(0 1040) scale(1 -0.55)" opacity="0.14"/>
+                    <rect x="900" y="490" width="700" height="90" fill="url(#sgWater)" opacity="0.55"/>
+                </g>
+                <path d="M930 508 Q1250 496 1570 508 L1570 552 Q1250 566 930 552 Z" fill="url(#sgWater)" opacity="0.72"/>
+                <path class="sg-glint" d="M980 518 H1500" fill="none" stroke="#ffd9a0" stroke-width="2" stroke-dasharray="16 26" style="animation-duration:3.4s"/>
+                <path class="sg-glint" d="M1000 534 H1460" fill="none" stroke="#bfe4ee" stroke-width="2" stroke-dasharray="16 26" style="animation-duration:4.6s;animation-direction:reverse"/>
+                <path class="sg-glint" d="M1040 546 H1420" fill="none" stroke="#ffd9a0" stroke-width="1.5" stroke-dasharray="16 26" style="animation-duration:5.8s"/>
+                <path d="M1128 500 l18 28 h70 l10 -28" fill="none" stroke="#6b4c2a" stroke-width="6"/>
+                <path d="M1140 508 H1216" stroke="#a3814f" stroke-width="8"/>
+                <rect x="0" y="575" width="1600" height="65" fill="url(#sgFront)"/>
+                <g class="sg-grass" stroke="#5b8a4a" stroke-width="2" fill="none">
+                    <path d="M80 590 l-4 -16 M80 590 l4 -14"/><path d="M210 598 l-5 -18 M210 598 l6 -14" style="animation-delay:-1s"/>
+                    <path d="M760 588 l-4 -14 M760 588 l5 -16" style="animation-delay:-2s"/>
+                </g>
+                <g id="siegeArmy">
+                    <g transform="translate(70 430)">
+                        <polygon points="0,80 46,8 92,80" fill="#8f6d40"/>
+                        <polygon points="46,8 92,80 46,80" fill="#000" opacity="0.18"/>
+                        <path d="M40 80 V48" stroke="#24180f" stroke-width="10"/>
+                    </g>
+                    <g transform="translate(560 446)">
+                        <polygon points="0,70 40,10 80,70" fill="#6b4c2a"/>
+                        <polygon points="40,10 80,70 40,70" fill="#000" opacity="0.18"/>
+                        <path d="M34 70 V42" stroke="#24180f" stroke-width="8"/>
+                    </g>
+                    <g id="sgCampfire" transform="translate(430 500)">
+                        <ellipse cx="0" cy="18" rx="28" ry="8" fill="#1a0c04" opacity="0.28"/>
+                        <circle cx="-14" cy="14" r="5" fill="#6b5330"/>
+                        <circle cx="12" cy="16" r="5" fill="#6b5330"/>
+                        <circle cx="-2" cy="18" r="5" fill="#4a341e"/>
+                        <path d="M-12 10 L10 4" stroke="#4a341e" stroke-width="5" stroke-linecap="round"/>
+                        <path d="M-8 12 L8 2" stroke="#6b4c2a" stroke-width="4" stroke-linecap="round"/>
+                        <path class="sg-flame" d="M0 -4 C6 6 -2 10 0 22 C8 8 12 4 6 -6 C3 0 0 -2 0 -4 Z" fill="url(#sgFlame)"/>
+                        <path class="sg-flame b" d="M-4 0 C0 8 -6 12 -2 20 C4 10 6 6 2 -2 C0 2 -2 0 -4 0 Z" fill="url(#sgFlame)" opacity="0.85"/>
+                        <circle cx="0" cy="4" r="22" fill="#ffb347" opacity="0.16"/>
+                    </g>
+                    <g id="siegeAttackerBanner" transform="translate(118 400)">
+                        <line x1="0" y1="0" x2="0" y2="120" stroke="#4a341e" stroke-width="4"/>
+                        <path id="armyPennant" class="sg-pennant" d="M4 6 h36 l-8 16 l8 16 h-36 z" fill="#e0aa4e"/>
+                        <path d="M12 14 L24 22 L12 30" fill="none" stroke="#2f5878" stroke-width="3"/>
+                    </g>
+                    <g transform="translate(200 470)"><g class="sg-soldier s1">
+                        <line x1="8" y1="36" x2="2" y2="58" stroke="#3c2a16" stroke-width="3"/>
+                        <line x1="18" y1="36" x2="24" y2="58" stroke="#3c2a16" stroke-width="3"/>
+                        <rect class="body" x="4" y="16" width="18" height="24" rx="2" fill="#3f628f"/>
+                        <circle cx="13" cy="10" r="7" fill="#e6c2a4"/>
+                        <path d="M6 8 h14 l-2 6 h-10 z" fill="#c2b9a8"/>
+                        <line x1="24" y1="58" x2="30" y2="-6" stroke="#d8cfc0" stroke-width="2"/>
+                    </g></g>
+                    <g transform="translate(250 478)"><g class="sg-soldier s2">
+                        <line x1="8" y1="36" x2="2" y2="58" stroke="#3c2a16" stroke-width="3"/>
+                        <line x1="18" y1="36" x2="24" y2="58" stroke="#3c2a16" stroke-width="3"/>
+                        <rect class="body" x="4" y="16" width="18" height="24" rx="2" fill="#3f628f"/>
+                        <circle cx="13" cy="10" r="7" fill="#e6c2a4"/>
+                        <path d="M6 8 h14 l-2 6 h-10 z" fill="#c2b9a8"/>
+                        <rect x="-2" y="20" width="8" height="14" rx="2" fill="#d9a441"/>
+                    </g></g>
+                    <g transform="translate(300 466)"><g class="sg-soldier s3">
+                        <line x1="8" y1="36" x2="2" y2="58" stroke="#3c2a16" stroke-width="3"/>
+                        <line x1="18" y1="36" x2="24" y2="58" stroke="#3c2a16" stroke-width="3"/>
+                        <rect class="body" x="4" y="16" width="18" height="24" rx="2" fill="#3f628f"/>
+                        <circle cx="13" cy="10" r="7" fill="#e6c2a4"/>
+                        <path d="M6 8 h14 l-2 6 h-10 z" fill="#c2b9a8"/>
+                        <line x1="24" y1="58" x2="34" y2="-10" stroke="#d8cfc0" stroke-width="2"/>
+                    </g></g>
+                    <g transform="translate(500 472)"><g class="sg-soldier s4">
+                        <line x1="8" y1="36" x2="2" y2="58" stroke="#3c2a16" stroke-width="3"/>
+                        <line x1="18" y1="36" x2="24" y2="58" stroke="#3c2a16" stroke-width="3"/>
+                        <rect class="body" x="4" y="16" width="18" height="24" rx="2" fill="#3f628f"/>
+                        <rect x="-2" y="20" width="8" height="14" rx="2" fill="#d9a441"/>
+                        <circle cx="13" cy="10" r="7" fill="#e6c2a4"/>
+                        <path d="M6 8 h14 l-2 6 h-10 z" fill="#c2b9a8"/>
+                    </g></g>
+                    <g transform="translate(620 480)"><g class="sg-soldier s5">
+                        <line x1="8" y1="36" x2="2" y2="58" stroke="#3c2a16" stroke-width="3"/>
+                        <line x1="18" y1="36" x2="24" y2="58" stroke="#3c2a16" stroke-width="3"/>
+                        <rect class="body" x="4" y="16" width="18" height="24" rx="2" fill="#3f628f"/>
+                        <circle cx="13" cy="10" r="7" fill="#e6c2a4"/>
+                        <path d="M6 8 h14 l-2 6 h-10 z" fill="#c2b9a8"/>
+                        <line x1="22" y1="50" x2="30" y2="0" stroke="#d8cfc0" stroke-width="2"/>
+                    </g></g>
+                    <g id="sgCatapult">
+                        <ellipse cx="390" cy="528" rx="78" ry="12" fill="#1a0c04" opacity="0.28"/>
+                        <g fill="none" stroke="#4a341e" stroke-width="5">
+                            <circle cx="318" cy="512" r="22"/>
+                            <circle cx="456" cy="512" r="22"/>
+                        </g>
+                        <g stroke="#c2b9a8" stroke-width="2">
+                            <path d="M318 490 V534 M300 512 H336 M306 500 L330 524 M306 524 L330 500"/>
+                            <path d="M456 490 V534 M438 512 H474 M444 500 L468 524 M444 524 L468 500"/>
+                        </g>
+                        <circle cx="318" cy="512" r="5" fill="#e0aa4e"/>
+                        <circle cx="456" cy="512" r="5" fill="#e0aa4e"/>
+                        <rect x="300" y="470" width="180" height="16" rx="3" fill="#6b4c2a"/>
+                        <path d="M330 470 L368 400 L410 470" fill="none" stroke="#4a341e" stroke-width="8"/>
+                        <g id="sgArm" transform="translate(368 436) rotate(-155)">
+                            <rect x="-40" y="-8" width="40" height="16" rx="3" fill="#4a341e"/>
+                            <rect x="0" y="-7" width="150" height="14" rx="4" fill="#8f6d40"/>
+                            <path d="M20 -7 v14 M50 -7 v14 M80 -7 v14" stroke="#c4b49a" stroke-width="2"/>
+                            <path d="M132 -14 h26 v16 h-16" fill="none" stroke="#4a341e" stroke-width="4"/>
+                            <circle id="sgCupStone" cx="150" cy="-10" r="11" fill="#d8cfc0"/>
+                            <circle cx="146" cy="-14" r="3" fill="#fff6dc"/>
+                        </g>
+                        <g transform="translate(404 406) rotate(-40)">
+                            <rect x="-6" y="-4" width="12" height="22" fill="#4a341e"/>
+                            <rect x="-14" y="-12" width="28" height="10" rx="3" fill="#c2b9a8"/>
+                        </g>
+                    </g>
+                </g>
+                <g id="sgStone" opacity="0">
+                    <circle r="11" fill="#d8cfc0"/>
+                    <circle cx="-4" cy="-4" r="3" fill="#fff6dc"/>
+                </g>
+                <g id="sgBolt" opacity="0">
+                    <line x1="-18" y1="0" x2="12" y2="0" stroke="#f2e6c8" stroke-width="3"/>
+                    <polygon points="12,-4 22,0 12,4" fill="#e0aa4e"/>
+                </g>
+                <g id="sgFx"></g>
+                <circle id="sgBurst" r="8" fill="#ffd9a0" opacity="0"/>
+                <g class="sg-fly">
+                    <circle cx="240" cy="560" r="2" fill="#ffd166"/>
+                    <circle cx="410" cy="548" r="2" fill="#ffd166"/>
+                    <circle cx="690" cy="566" r="2" fill="#ffd166"/>
+                    <circle cx="860" cy="540" r="2" fill="#ffd166"/>
+                    <circle cx="1480" cy="530" r="2" fill="#ffd166"/>
+                    <circle cx="1540" cy="560" r="2" fill="#ffd166"/>
+                </g>
+                <rect width="1600" height="640" filter="url(#sgGrain)" opacity="0.05" style="mix-blend-mode:overlay" pointer-events="none"/>
+                <rect width="1600" height="640" fill="url(#sgVig)" pointer-events="none"/>
+            </svg>
+            <div class="siege-tag tag-left" id="siegeTagLeft">Ваша армия</div>
+            <div class="siege-tag tag-right" id="siegeTagRight">Замок</div>
+            <div class="siege-floater" id="siegeFloater"></div>
+        </div>
+        <div class="siege-bars">
+            <div class="siege-stat">
+                <span id="siegeStatLabel">Прочность стен</span>
+                <div class="siege-bar" role="progressbar" aria-valuemin="0" aria-valuemax="5000" aria-valuenow="0"><div id="siegeBarGhost"></div><div id="siegeBarFill"></div></div>
+                <span id="siegeBarValue">0</span>
+            </div>
+            <div class="siege-power" id="siegePowerLabel"></div>
+        </div>
+    </div>
+    <div class="siege-facts" id="siegeFacts">
+        <div class="siege-fact"><span>Владелец</span><strong id="siegeFactOwner">—</strong></div>
+        <div class="siege-fact"><span>Прочность</span><strong id="siegeFactStrength">—</strong></div>
+        <div class="siege-fact"><span>Сооружение</span><strong id="siegeFactStructure">—</strong></div>
+        <div class="siege-fact"><span id="siegeFactPowerName">Ваш удар</span><strong id="siegeFactPower">—</strong></div>
+        <div class="siege-fact"><span>Энергия</span><strong id="siegeFactEnergy">—</strong></div>
+        <div class="siege-fact"><span>Этот бой</span><strong id="siegeFactSession">ещё без выстрелов</strong></div>
+        <div class="siege-fact siege-fact-wide"><span>Последний выстрел</span><strong id="siegeLastResult" aria-live="polite">Сначала зарядите орудие. Зарядка откроет задание и потратит 1 энергию.</strong></div>
+    </div>
+    <div class="siege-charge" id="siegeCharge" hidden>
+        <p id="siegeChargeHint">Катапульта не заряжена.</p>
+        <button type="button" class="siege-charge-btn" id="siegeChargeBtn">Зарядить</button>
+    </div>
 </div>
 
 <!-- Модальное окно задания -->
@@ -3230,6 +3916,11 @@ window.territoryFocusProtection = (function() {
     }
 
     function openDemogorgonTaskModal() {
+        undockTaskModal();
+        var taskModalEl = document.getElementById('taskModal');
+        if (taskModalEl) taskModalEl.classList.remove('in-siege');
+        var answerBtn = document.getElementById('submitTaskBtn');
+        if (answerBtn) answerBtn.textContent = 'Ответить';
         // Переиспользуем существующую модалку задания, но без расхода энергии и без region_index
         document.getElementById('taskModalTitle').textContent = 'Атака на армию Демогorgonов';
         document.getElementById('taskModalText').textContent = 'Загрузка задачи...';
@@ -3867,6 +4558,700 @@ window.territoryFocusProtection = (function() {
     }
 
     let _pendingConfirmRegionId = null;
+    var siegeBusy = false;
+    var siegeMode = 'attack';
+    var siegeSeq = 0;
+    var siegeRegionId = null;
+    var taskModalHome = null;
+    var siegeSession = { hits: 0, misses: 0, damage: 0, fortified: 0, xp: 0, nums: 0 };
+
+    function dockTaskModal() {
+        var task = document.getElementById('taskModal');
+        var overlay = document.getElementById('siegeOverlay');
+        if (!task || !overlay) return;
+        if (!taskModalHome) taskModalHome = task.parentElement;
+        if (task.parentElement !== overlay) overlay.appendChild(task);
+    }
+
+    function undockTaskModal() {
+        var task = document.getElementById('taskModal');
+        if (task && taskModalHome && task.parentElement !== taskModalHome) taskModalHome.appendChild(task);
+    }
+
+    function clanById(id) {
+        if (id === null || id === undefined) return null;
+        for (var i = 0; i < clansData.length; i++) {
+            if (clansData[i].id === id) return clansData[i];
+        }
+        return null;
+    }
+
+    function paintCrest(el, clanId, fallback) {
+        if (!el) return;
+        var color = fallback || '#8b7355';
+        var url = null;
+        if (clanId !== null && clanId !== undefined) {
+            color = clanColors[clanId] || color;
+            url = clanHeraldry[clanId] || null;
+        }
+        el.style.background = color;
+        var img = el.querySelector('img');
+        if (url) {
+            if (!img) {
+                img = document.createElement('img');
+                img.alt = '';
+                el.appendChild(img);
+            }
+            img.src = url;
+            img.style.display = 'block';
+        } else if (img) {
+            img.style.display = 'none';
+        }
+    }
+
+    var siegeAnimStop = null;
+    var siegeMuted = false;
+    var siegeAudio = null;
+    var siegeBits = [];
+    var siegeFxRaf = 0;
+    var siegeFxLast = 0;
+    var siegeSmokeAcc = 0;
+
+    function siegeSmokeTick(dt) {
+        if (!document.getElementById('siegeOverlay').classList.contains('open')) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        siegeSmokeAcc += dt;
+        while (siegeSmokeAcc >= 0.3) {
+            siegeSmokeAcc -= 0.3;
+            siegeSpawn(430 + (Math.random() - 0.5) * 8, 492, 4 + Math.random() * 10, -18 - Math.random() * 12, 2.3, '#9aa0a8', 5 + Math.random() * 4, -6);
+            siegeSpawn(1268, 214, 3 + Math.random() * 6, -14 - Math.random() * 10, 2.1, '#8a9098', 4, -5);
+        }
+        siegeTickBits(dt);
+    }
+
+    function siegeFxLoop(now) {
+        if (!document.getElementById('siegeOverlay').classList.contains('open')) {
+            siegeFxRaf = 0;
+            siegeFxLast = 0;
+            return;
+        }
+        if (!siegeFxLast) siegeFxLast = now;
+        var dt = Math.min(0.05, (now - siegeFxLast) / 1000);
+        siegeFxLast = now;
+        if (!siegeAnimStop) siegeSmokeTick(dt);
+        else siegeSmokeAcc = 0;
+        siegeFxRaf = requestAnimationFrame(siegeFxLoop);
+    }
+
+    function ensureSiegeFxLoop() {
+        if (!siegeFxRaf) {
+            siegeFxLast = 0;
+            siegeFxRaf = requestAnimationFrame(siegeFxLoop);
+        }
+    }
+
+    function siegeTone(freq, dur, type, gain) {
+        if (siegeMuted) return;
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        try {
+            if (!siegeAudio) siegeAudio = new Ctx();
+            if (siegeAudio.state === 'suspended') siegeAudio.resume();
+            var t0 = siegeAudio.currentTime;
+            var osc = siegeAudio.createOscillator();
+            var amp = siegeAudio.createGain();
+            osc.type = type || 'sine';
+            osc.frequency.setValueAtTime(freq, t0);
+            amp.gain.setValueAtTime(Math.min(0.2, gain || 0.08), t0);
+            amp.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+            osc.connect(amp);
+            amp.connect(siegeAudio.destination);
+            osc.start(t0);
+            osc.stop(t0 + dur);
+        } catch (err) {}
+    }
+
+    function siegeArmPoint(angle) {
+        var th = angle * Math.PI / 180;
+        var c = Math.cos(th);
+        var s = Math.sin(th);
+        var lx = 150;
+        var ly = -10;
+        return { x: 368 + lx * c - ly * s, y: 436 + lx * s + ly * c };
+    }
+
+    function siegeQuad(p0, p1, p2, t) {
+        var u = 1 - t;
+        return {
+            x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
+            y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y
+        };
+    }
+
+    function siegeSetArm(angle) {
+        var arm = document.getElementById('sgArm');
+        if (arm) arm.setAttribute('transform', 'translate(368 436) rotate(' + angle.toFixed(2) + ')');
+    }
+
+    function siegePlace(el, p, rot) {
+        if (!el) return;
+        el.setAttribute('opacity', '1');
+        el.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')' + (rot ? ' rotate(' + rot.toFixed(1) + ')' : ''));
+    }
+
+    function siegeHide(el) {
+        if (!el) return;
+        el.setAttribute('opacity', '0');
+    }
+
+    function siegeParticleCap() {
+        return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 50 : 150;
+    }
+
+    function siegeSpawn(x, y, vx, vy, life, color, r, grav) {
+        if (siegeBits.length >= siegeParticleCap()) return;
+        var fx = document.getElementById('sgFx');
+        if (!fx) return;
+        var node = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        node.setAttribute('r', String(r));
+        node.setAttribute('fill', color);
+        fx.appendChild(node);
+        siegeBits.push({ el: node, x: x, y: y, vx: vx, vy: vy, life: life, age: 0, grav: grav || 0 });
+    }
+
+    function siegeTickBits(dt) {
+        for (var i = siegeBits.length - 1; i >= 0; i--) {
+            var bit = siegeBits[i];
+            bit.age += dt;
+            if (bit.age >= bit.life) {
+                bit.el.remove();
+                siegeBits.splice(i, 1);
+                continue;
+            }
+            bit.vy += bit.grav * dt;
+            bit.x += bit.vx * dt;
+            bit.y += bit.vy * dt;
+            var k = bit.age / bit.life;
+            bit.el.setAttribute('transform', 'translate(' + bit.x.toFixed(1) + ' ' + bit.y.toFixed(1) + ')');
+            bit.el.setAttribute('opacity', String(Math.max(0, 1 - k * k)));
+        }
+    }
+
+    function siegeClearBits() {
+        siegeBits.forEach(function(bit) { if (bit.el.parentNode) bit.el.remove(); });
+        siegeBits = [];
+    }
+
+    function updateSiegeScars(strength) {
+        var ratio = Math.max(0, strength) / MAX_STRENGTH;
+        var c1 = document.getElementById('sgCrack1');
+        var c2 = document.getElementById('sgCrack2');
+        var c3 = document.getElementById('sgCrack3');
+        if (c1) c1.classList.toggle('show', ratio < 0.75);
+        if (c2) c2.classList.toggle('show', ratio < 0.5);
+        if (c3) c3.classList.toggle('show', ratio < 0.25);
+        var soot = document.getElementById('sgSoot');
+        if (soot) soot.setAttribute('opacity', ratio < 0.5 ? '0.45' : '0');
+        var field = document.getElementById('siegeField');
+        var chunk = document.getElementById('sgChunk');
+        var fallen = strength <= 0;
+        if (field) field.classList.toggle('is-breached', fallen);
+        if (chunk) chunk.classList.toggle('fallen', fallen);
+    }
+
+    function paintSiegeCloth(el, clanId, fallback) {
+        if (!el) return;
+        var color = fallback || '#8e2a20';
+        if (clanId !== null && clanId !== undefined) color = clanColors[clanId] || color;
+        el.setAttribute('fill', color);
+    }
+
+    function resetSiegeActors() {
+        if (siegeAnimStop) siegeAnimStop();
+        siegeAnimStop = null;
+        var field = document.getElementById('siegeField');
+        if (field) field.classList.remove('is-firing');
+        siegeSetArm(-155);
+        var cup = document.getElementById('sgCupStone');
+        if (cup) cup.setAttribute('opacity', '1');
+        siegeHide(document.getElementById('sgStone'));
+        siegeHide(document.getElementById('sgBolt'));
+        siegeHide(document.getElementById('sgBurst'));
+        var load = document.getElementById('sgBoltLoad');
+        if (load) load.setAttribute('opacity', '1');
+        var string = document.getElementById('sgString');
+        if (string) string.setAttribute('x1', '-14');
+        var shake = document.getElementById('siegeCastleShake');
+        if (shake) shake.removeAttribute('transform');
+        var army = document.getElementById('siegeArmy');
+        if (army) army.removeAttribute('transform');
+        siegeClearBits();
+        var floater = document.getElementById('siegeFloater');
+        if (floater) floater.className = 'siege-floater';
+    }
+
+    function clearSiegeScars() {
+        var field = document.getElementById('siegeField');
+        if (field) field.classList.remove('is-breached');
+        ['sgCrack1', 'sgCrack2', 'sgCrack3'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.classList.remove('show');
+        });
+        var soot = document.getElementById('sgSoot');
+        if (soot) soot.setAttribute('opacity', '0');
+        var chunk = document.getElementById('sgChunk');
+        if (chunk) chunk.classList.remove('fallen');
+    }
+
+    function siegeEnergyText() {
+        var cur = document.getElementById('energyDisplay');
+        var max = document.getElementById('energyMaxDisplay');
+        if (!cur) return '—';
+        return (cur.textContent || '0') + '/' + (max ? max.textContent : '?') + ' · 1 за выстрел';
+    }
+
+    function siegeStructureText(structureType) {
+        if (structureType === 'fortress') return 'Крепость: урон по стенам −10%, защита +10%';
+        if (structureType === 'castle') return 'Замок: урон по стенам −20%, защита +20%';
+        if (structureType === 'village') return 'Деревня: доход клану, без боевого бонуса';
+        return 'Нет. Стены без бонуса обороны';
+    }
+
+    function renderSiegeSession() {
+        var el = document.getElementById('siegeFactSession');
+        if (!el) return;
+        var s = siegeSession;
+        if (!s.hits && !s.misses) {
+            el.textContent = 'ещё без выстрелов';
+            return;
+        }
+        var parts = ['попаданий ' + s.hits, 'мимо ' + s.misses];
+        if (s.damage) parts.push('урон ' + s.damage);
+        if (s.fortified) parts.push('укреплено ' + s.fortified);
+        if (s.xp) parts.push('+' + s.xp + ' опыта');
+        if (s.nums) parts.push('+' + s.nums + ' Нумов');
+        el.textContent = parts.join(' · ');
+    }
+
+    function setSiegeLast(text) {
+        var el = document.getElementById('siegeLastResult');
+        if (el) el.textContent = text;
+    }
+
+    function releaseSiegeSubmit() {
+        siegeBusy = false;
+        var btn = document.getElementById('submitTaskBtn');
+        if (btn) btn.disabled = false;
+        var retreat = document.getElementById('siegeRetreat');
+        if (retreat) retreat.disabled = false;
+    }
+
+    function closeSiegeVisual() {
+        var overlay = document.getElementById('siegeOverlay');
+        if (overlay) {
+            overlay.classList.remove('open');
+            overlay.setAttribute('aria-hidden', 'true');
+        }
+        var task = document.getElementById('taskModal');
+        if (task) task.classList.remove('in-siege');
+        undockTaskModal();
+        document.body.classList.remove('siege-locked');
+        resetSiegeActors();
+        releaseSiegeSubmit();
+        siegeClearBits();
+        siegeFxLast = 0;
+        siegeSmokeAcc = 0;
+        var btn = document.getElementById('submitTaskBtn');
+        if (btn) btn.textContent = 'Ответить';
+    }
+
+    function updateSiegeBar(strength) {
+        var value = Math.max(0, Math.round(strength || 0));
+        var pct = Math.min(100, (value / MAX_STRENGTH) * 100);
+        var valueEl = document.getElementById('siegeBarValue');
+        var fill = document.getElementById('siegeBarFill');
+        var ghost = document.getElementById('siegeBarGhost');
+        var bar = document.querySelector('#siegeOverlay .siege-bar');
+        if (valueEl) valueEl.textContent = String(value);
+        if (bar) {
+            bar.classList.toggle('is-low', value > 0 && value / MAX_STRENGTH < 0.25);
+            bar.setAttribute('aria-valuenow', String(value));
+            bar.setAttribute('aria-valuemax', String(MAX_STRENGTH));
+            bar.setAttribute('aria-valuetext', value + ' из ' + MAX_STRENGTH);
+        }
+        if (fill) {
+            var prev = fill.dataset.pct === undefined || fill.dataset.pct === '' ? pct : parseFloat(fill.dataset.pct);
+            if (String(pct) !== fill.dataset.pct) {
+                fill.style.width = pct + '%';
+                if (ghost && pct < prev - 0.05) {
+                    ghost.style.transition = 'none';
+                    ghost.style.width = prev + '%';
+                    requestAnimationFrame(function() {
+                        requestAnimationFrame(function() {
+                            ghost.style.transition = 'width 0.6s ease 0.25s';
+                            ghost.style.width = pct + '%';
+                        });
+                    });
+                } else if (ghost) {
+                    ghost.style.transition = 'none';
+                    ghost.style.width = pct + '%';
+                }
+                fill.dataset.pct = String(pct);
+            }
+        }
+        updateSiegeScars(value);
+    }
+
+    function refreshSiegeHud(regionId) {
+        var r = state.regions[regionId];
+        var isOwn = !!(r && r.ownerId === playerClanId);
+        siegeMode = isOwn ? 'defend' : 'attack';
+        siegeRegionId = regionId;
+        var field = document.getElementById('siegeField');
+        if (!field) return;
+        field.classList.remove('is-attack', 'is-defend');
+        field.classList.add(isOwn ? 'is-defend' : 'is-attack');
+        var sideTag = document.getElementById('siegeSideTag');
+        if (sideTag) sideTag.textContent = isOwn ? 'Оборона' : 'Осада';
+        var title = document.getElementById('siegeTitle');
+        if (title) title.textContent = getRegionDisplayName(regionId);
+        var ownerName = 'Нейтральная';
+        if (r && r.ownerId) {
+            var clan = clanById(r.ownerId);
+            ownerName = clan ? clan.name : 'Чужой клан';
+        }
+        var ownerLine = document.getElementById('siegeOwnerLine');
+        if (ownerLine) {
+            ownerLine.textContent = isOwn
+                ? ('Ваша область · ' + ownerName)
+                : (r && r.ownerId ? ('Владелец: ' + ownerName) : 'Нейтральная область');
+        }
+        var tagLeft = document.getElementById('siegeTagLeft');
+        var tagRight = document.getElementById('siegeTagRight');
+        if (tagLeft) tagLeft.textContent = isOwn ? 'Осаждающие' : 'Ваша армия';
+        if (tagRight) tagRight.textContent = isOwn ? 'Ваш замок' : (r && r.ownerId ? 'Вражеский замок' : 'Замок');
+        var statLabel = document.getElementById('siegeStatLabel');
+        if (statLabel) statLabel.textContent = isOwn ? 'Прочность области' : 'Прочность стен';
+        var strength = r ? Math.round(r.strength || 0) : 0;
+        updateSiegeBar(strength);
+        var factOwner = document.getElementById('siegeFactOwner');
+        if (factOwner) factOwner.textContent = isOwn ? ('Ваш клан · ' + ownerName) : ownerName;
+        var factStrength = document.getElementById('siegeFactStrength');
+        if (factStrength) factStrength.textContent = strength + ' / ' + MAX_STRENGTH;
+        var factStructure = document.getElementById('siegeFactStructure');
+        if (factStructure) factStructure.textContent = siegeStructureText(r && r.structureType);
+        var statEl = document.getElementById(isOwn ? 'playerCardDefense' : 'playerCardDamage');
+        var statValue = statEl ? statEl.textContent : '—';
+        var powerLabel = document.getElementById('siegePowerLabel');
+        if (powerLabel) powerLabel.textContent = (isOwn ? 'Защита: ' : 'Атака: ') + statValue;
+        var factPowerName = document.getElementById('siegeFactPowerName');
+        var factPower = document.getElementById('siegeFactPower');
+        if (factPowerName) factPowerName.textContent = isOwn ? 'Ваша защита' : 'Ваша атака';
+        if (factPower) {
+            factPower.textContent = statValue + (isOwn ? ' к прочности за верный ответ' : ' урона по стенам за верный ответ');
+            factPower.title = 'Это базовое значение. Бонусы снаряжения и сооружения считаются в момент выстрела.';
+        }
+        var factEnergy = document.getElementById('siegeFactEnergy');
+        if (factEnergy) factEnergy.textContent = siegeEnergyText();
+        renderSiegeSession();
+        paintSiegeCloth(
+            document.getElementById('armyPennant'),
+            isOwn ? null : playerClanId,
+            isOwn ? '#6b2a2a' : (clanColors[playerClanId] || '#7a1f24')
+        );
+        paintSiegeCloth(
+            document.getElementById('siegeCastleFlag'),
+            isOwn ? playerClanId : (r && r.ownerId),
+            isOwn ? (clanColors[playerClanId] || '#d4a84b') : '#8e2a20'
+        );
+        var troopColor = isOwn ? '#6b2a2a' : (clanColors[playerClanId] || '#3f628f');
+        document.querySelectorAll('#siegeArmy .body').forEach(function(el) {
+            el.setAttribute('fill', troopColor);
+        });
+    }
+
+    function showSiegeCharge(message) {
+        var panel = document.getElementById('siegeCharge');
+        var hint = document.getElementById('siegeChargeHint');
+        var chargeBtn = document.getElementById('siegeChargeBtn');
+        var task = document.getElementById('taskModal');
+        if (task) task.classList.remove('open');
+        if (panel) panel.hidden = false;
+        if (hint) {
+            hint.textContent = message || (siegeMode === 'defend'
+                ? 'Баллиста не заряжена. Зарядка откроет задание и потратит 1 энергию.'
+                : 'Катапульта не заряжена. Зарядка откроет задание и потратит 1 энергию.');
+        }
+        if (chargeBtn) {
+            chargeBtn.disabled = false;
+            chargeBtn.textContent = 'Зарядить';
+        }
+    }
+
+    function markSiegeCharging() {
+        var chargeBtn = document.getElementById('siegeChargeBtn');
+        if (chargeBtn) {
+            chargeBtn.disabled = true;
+            chargeBtn.textContent = 'Зарядка...';
+        }
+    }
+
+    function hideSiegeCharge() {
+        var panel = document.getElementById('siegeCharge');
+        if (panel) panel.hidden = true;
+    }
+
+    function openSiegeBattle(regionId) {
+        siegeSession = { hits: 0, misses: 0, damage: 0, fortified: 0, xp: 0, nums: 0 };
+        resetSiegeActors();
+        clearSiegeScars();
+        refreshSiegeHud(regionId);
+        setSiegeLast('Орудие не заряжено. Нажмите «Зарядить», чтобы получить задание.');
+        var btn = document.getElementById('submitTaskBtn');
+        if (btn) {
+            btn.textContent = 'Выстрелить';
+            btn.disabled = false;
+        }
+        dockTaskModal();
+        var overlay = document.getElementById('siegeOverlay');
+        overlay.classList.add('open');
+        overlay.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('siege-locked');
+        document.getElementById('taskModal').classList.add('in-siege');
+        showSiegeCharge();
+        ensureSiegeFxLoop();
+    }
+
+    function showSiegeFloater(text, kind) {
+        var el = document.getElementById('siegeFloater');
+        if (!el) return;
+        el.textContent = text;
+        el.className = 'siege-floater show ' + kind + ' ' + siegeMode;
+    }
+
+    function playSiegeShot(hit) {
+        return new Promise(function(resolve) {
+            var stone = document.getElementById('sgStone');
+            var bolt = document.getElementById('sgBolt');
+            if (!stone || !bolt) { resolve(); return; }
+            var seq = siegeSeq;
+            var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var scale = reduce ? 0.6 : 1;
+            var mode = siegeMode === 'defend' ? 'defend' : 'attack';
+            var field = document.getElementById('siegeField');
+            if (field) field.classList.add('is-firing');
+            if (siegeAnimStop) siegeAnimStop();
+            var flightDur = (mode === 'attack' ? (hit ? 1.6 : 1.95) : (hit ? 1.35 : 1.7)) * scale;
+            var walls = [{x:1012,y:392},{x:1058,y:362},{x:1102,y:412},{x:1035,y:430}];
+            var aim = walls[(siegeSession.hits + siegeSession.misses) % walls.length];
+            var launched = false;
+            var impacted = false;
+            var releaseAt = 0;
+            var curve = null;
+            var boltCurve = null;
+            var rot = 0;
+            var trail = 0;
+            var twang = false;
+            var last = 0;
+            var raf = 0;
+            function dur(sec) { return sec * scale; }
+            function stop() { cancelAnimationFrame(raf); }
+            siegeAnimStop = stop;
+            function buildAttack(p0) {
+                var p2 = hit ? aim : {x:1705, y:305};
+                var p1 = { x: (p0.x + p2.x) / 2, y: hit ? 55 : -125 };
+                curve = [p0, p1, p2];
+            }
+            function buildBolt() {
+                if (mode === 'defend') {
+                    var p2 = hit ? {x:350, y:486} : {x:-90, y:430};
+                    var p1 = hit ? {x:660, y:185} : {x:470, y:140};
+                    curve = [{x:1022, y:288}, p1, p2];
+                } else {
+                    boltCurve = [{x:1022, y:288}, {x:470, y:140}, {x:-90, y:430}];
+                }
+            }
+            function boom(p) {
+                var burst = document.getElementById('sgBurst');
+                if (burst) {
+                    burst.setAttribute('cx', '0');
+                    burst.setAttribute('cy', '0');
+                    burst.setAttribute('transform', 'translate(' + p.x.toFixed(1) + ' ' + p.y.toFixed(1) + ')');
+                    burst.setAttribute('opacity', '0.95');
+                }
+                if (!reduce) {
+                    var n;
+                    for (n = 0; n < 12; n++) {
+                        siegeSpawn(p.x, p.y, (Math.random() - 0.5) * 380, -40 - Math.random() * 220, 0.55, '#e8d7c0', 3, 620);
+                    }
+                    for (n = 0; n < 6; n++) {
+                        siegeSpawn(p.x, p.y, (Math.random() - 0.5) * 90, (Math.random() - 0.5) * 40, 0.75, '#8f6d40', 8, 0);
+                    }
+                }
+                siegeTone(mode === 'attack' ? 70 : 190, 0.28, 'sawtooth', 0.07);
+                var region = state.regions[siegeRegionId];
+                if (region) updateSiegeBar(region.strength || 0);
+            }
+            function finish() {
+                stop();
+                siegeAnimStop = null;
+                var shake = document.getElementById('siegeCastleShake');
+                if (shake) shake.removeAttribute('transform');
+                var army = document.getElementById('siegeArmy');
+                if (army) army.removeAttribute('transform');
+                siegeHide(stone);
+                siegeHide(bolt);
+                siegeHide(document.getElementById('sgBurst'));
+                if (field) field.classList.remove('is-firing');
+                var load = document.getElementById('sgBoltLoad');
+                if (load) load.setAttribute('opacity', '1');
+                resolve();
+            }
+            function frame(now) {
+                if (seq !== siegeSeq) { finish(); return; }
+                if (!last) last = now;
+                var dt = Math.min(0.05, (now - last) / 1000);
+                last = now;
+                var elapsed = (now - (frame.t0 || (frame.t0 = now))) / 1000;
+                siegeTickBits(dt);
+                if (mode === 'attack') {
+                    var swingStart = dur(0.09);
+                    var swingEnd = swingStart + dur(0.26);
+                    var wobbleEnd = swingEnd + dur(0.45);
+                    if (elapsed < swingStart) {
+                        siegeSetArm(-155 - 7 * (elapsed / swingStart));
+                    } else if (elapsed < swingEnd) {
+                        var su = (elapsed - swingStart) / dur(0.26);
+                        var angle = -162 + 122 * su * su;
+                        siegeSetArm(angle);
+                        if (!launched && angle >= -78) {
+                            launched = true;
+                            releaseAt = elapsed;
+                            var cup = document.getElementById('sgCupStone');
+                            if (cup) cup.setAttribute('opacity', '0');
+                            buildAttack(siegeArmPoint(angle));
+                            siegeTone(180, 0.1, 'triangle', 0.04);
+                        }
+                    } else if (elapsed < wobbleEnd && !reduce) {
+                        var ku = (elapsed - swingEnd) / dur(0.45);
+                        siegeSetArm(-40 + Math.sin(14 * ku) * 7 * (1 - ku));
+                    } else if (elapsed >= wobbleEnd && !impacted) {
+                        siegeSetArm(-40);
+                    }
+                    if (launched && !impacted) {
+                        var fu = (elapsed - releaseAt) / flightDur;
+                        if (fu < 1) {
+                            var p = siegeQuad(curve[0], curve[1], curve[2], Math.max(0, fu));
+                            rot += 540 * dt;
+                            siegePlace(stone, p, rot);
+                            trail += 1;
+                            if (!reduce && trail % 2 === 0) siegeSpawn(p.x, p.y, 0, 8, 0.4, '#d8cfc0', 4, 0);
+                        } else {
+                            impacted = true;
+                            siegeHide(stone);
+                            if (hit) boom(curve[2]);
+                            else siegeTone(480, 0.16, 'sine', 0.04);
+                            buildBolt();
+                        }
+                    }
+                    if (impacted) {
+                        var since = elapsed - releaseAt - flightDur;
+                        if (hit && !reduce && since < dur(0.45)) {
+                            var amp = 7 * Math.exp(-7 * since);
+                            var castle = document.getElementById('siegeCastleShake');
+                            if (castle) castle.setAttribute('transform', 'translate(' + (Math.sin(since * 40) * amp).toFixed(2) + ' 0)');
+                            var burst = document.getElementById('sgBurst');
+                            if (burst) {
+                                burst.setAttribute('opacity', String(Math.max(0, 1 - since / dur(0.35))));
+                                burst.setAttribute('transform', 'translate(' + curve[2].x.toFixed(1) + ' ' + curve[2].y.toFixed(1) + ') scale(' + (1 + since * 18).toFixed(2) + ')');
+                            }
+                        }
+                        var boltStart = dur(0.75);
+                        var twangAt = boltStart;
+                        var boltFlight = dur(1.7);
+                        var boltEnd = boltStart + boltFlight;
+                        var string = document.getElementById('sgString');
+                        if (since >= twangAt && since < twangAt + dur(0.12) && string) {
+                            var su2 = (since - twangAt) / dur(0.12);
+                            var x1 = su2 < 0.45 ? -14 + 24 * su2 : -2 - 22 * (su2 - 0.45);
+                            string.setAttribute('x1', x1.toFixed(1));
+                            if (su2 > 0.4) {
+                                var load = document.getElementById('sgBoltLoad');
+                                if (load) load.setAttribute('opacity', '0');
+                                if (!twang) { twang = true; siegeTone(760, 0.07, 'square', 0.035); }
+                            }
+                        }
+                        if (since >= boltStart && since < boltEnd && boltCurve) {
+                            var bu = (since - boltStart) / boltFlight;
+                            var bp = siegeQuad(boltCurve[0], boltCurve[1], boltCurve[2], bu);
+                            var bq = siegeQuad(boltCurve[0], boltCurve[1], boltCurve[2], Math.max(0, bu - 0.015));
+                            siegePlace(bolt, bp, Math.atan2(bp.y - bq.y, bp.x - bq.x) * 180 / Math.PI);
+                        } else if (since >= boltEnd) {
+                            siegeHide(bolt);
+                            var reloadU = Math.min(1, (since - boltEnd) / dur(0.9));
+                            var e = reloadU < 0.5 ? 2 * reloadU * reloadU : 1 - Math.pow(-2 * reloadU + 2, 2) / 2;
+                            siegeSetArm(-40 + (-115 * e));
+                            var cupBack = document.getElementById('sgCupStone');
+                            if (cupBack) cupBack.setAttribute('opacity', reloadU > 0.7 ? '1' : '0');
+                            var loadBack = document.getElementById('sgBoltLoad');
+                            if (loadBack && reloadU > 0.45) loadBack.setAttribute('opacity', '1');
+                            if (reloadU >= 1) { finish(); return; }
+                        }
+                    }
+                } else {
+                    var string = document.getElementById('sgString');
+                    if (elapsed < dur(0.12)) {
+                        var pu = elapsed / dur(0.12);
+                        if (string) string.setAttribute('x1', (pu < 0.5 ? -14 + 24 * pu : -2 - 24 * (pu - 0.5)).toFixed(1));
+                        if (pu > 0.55 && !launched) {
+                            launched = true;
+                            releaseAt = elapsed;
+                            var load = document.getElementById('sgBoltLoad');
+                            if (load) load.setAttribute('opacity', '0');
+                            buildBolt();
+                            siegeTone(760, 0.08, 'square', 0.04);
+                        }
+                    }
+                    if (launched && !impacted) {
+                        var fu2 = (elapsed - releaseAt) / flightDur;
+                        if (fu2 < 1) {
+                            var dp = siegeQuad(curve[0], curve[1], curve[2], Math.max(0, fu2));
+                            var dq = siegeQuad(curve[0], curve[1], curve[2], Math.max(0, fu2 - 0.015));
+                            siegePlace(bolt, dp, Math.atan2(dp.y - dq.y, dp.x - dq.x) * 180 / Math.PI);
+                        } else {
+                            impacted = true;
+                            siegeHide(bolt);
+                            if (hit) boom(curve[2]);
+                            else siegeTone(480, 0.16, 'sine', 0.04);
+                        }
+                    }
+                    if (impacted) {
+                        var sinceD = elapsed - releaseAt - flightDur;
+                        if (hit && !reduce && sinceD < dur(0.45)) {
+                            var army = document.getElementById('siegeArmy');
+                            var ampD = 5 * Math.exp(-7 * sinceD);
+                            if (army) army.setAttribute('transform', 'translate(' + (Math.sin(sinceD * 40) * ampD).toFixed(2) + ' 0)');
+                        }
+                        if (sinceD >= dur(0.7)) { finish(); return; }
+                    }
+                }
+                raf = requestAnimationFrame(frame);
+            }
+            raf = requestAnimationFrame(frame);
+        });
+    }
+
+    function siegeOutcomeLabel(data, beforeOwner) {
+        if (!data || !data.correct) return { text: 'Мимо!', kind: 'miss' };
+        var power = (typeof data.power === 'number') ? data.power : 0;
+        var isAttack = siegeMode !== 'defend';
+        if (isAttack && data.owner_clan_id === playerClanId && beforeOwner !== playerClanId) {
+            if (beforeOwner === null || beforeOwner === undefined) return { text: 'Захват +' + power, kind: 'hit' };
+            return { text: 'Стены пали −' + power, kind: 'hit' };
+        }
+        if (isAttack) return { text: '−' + power, kind: 'hit' };
+        return { text: '+' + power, kind: 'hit' };
+    }
 
     function openConfirmModal(regionId) {
         if (!playerClanId) return;
@@ -3968,10 +5353,13 @@ window.territoryFocusProtection = (function() {
         document.getElementById('taskAnswerWrapCommonDenom').style.display = 'none';
         document.getElementById('taskAnswerWrapMixedFraction').style.display = 'none';
         window._currentTask = null;
-        document.getElementById('taskModal').classList.add('open');
+        var siegeOpenAtStart = document.getElementById('siegeOverlay').classList.contains('open');
+        var chargeSeq = siegeSeq;
+        if (!siegeOpenAtStart) document.getElementById('taskModal').classList.add('open');
         fetch('{{ url_for("api_territory_task") }}?region_index=' + encodeURIComponent(String(regionId)))
             .then(function(res) { return res.json(); })
             .then(function(data) {
+                if (siegeOpenAtStart && chargeSeq !== siegeSeq) return;
                 if (data.success && data.task) {
                     var t = data.task;
                     window._currentTask = t;
@@ -4007,28 +5395,56 @@ window.territoryFocusProtection = (function() {
                         var ed = document.getElementById('energyDisplay');
                         if (ed) ed.textContent = data.current_energy;
                     }
+                    if (document.getElementById('siegeOverlay').classList.contains('open')) {
+                        hideSiegeCharge();
+                        document.getElementById('taskModal').classList.add('open');
+                        var factEnergy = document.getElementById('siegeFactEnergy');
+                        if (factEnergy) factEnergy.textContent = siegeEnergyText();
+                        var shootBtn = document.getElementById('submitTaskBtn');
+                        if (shootBtn) shootBtn.disabled = false;
+                    }
                     window.territoryFocusProtection && window.territoryFocusProtection.arm();
                 } else {
                     if (data.error && (data.current_energy === undefined) && data.error.indexOf('энерг') !== -1) {
-                        closeTaskModal();
-                        showEnergyModal(data.error);
+                        if (document.getElementById('siegeOverlay').classList.contains('open')) {
+                            setSiegeLast('Энергия кончилась. Можно отступить: область и нанесённый урон уже сохранены.');
+                            showSiegeCharge(data.error);
+                            window.territoryFocusProtection && window.territoryFocusProtection.disarm();
+                            showEnergyModal(data.error);
+                        } else {
+                            closeTaskModal();
+                            showEnergyModal(data.error);
+                        }
                     } else {
-                        document.getElementById('taskModalTitle').textContent = 'Ошибка';
-                        document.getElementById('taskModalText').textContent = (data.error || 'Не удалось загрузить задачу.');
+                        if (document.getElementById('siegeOverlay').classList.contains('open')) {
+                            showSiegeCharge(data.error || 'Не удалось зарядить орудие.');
+                        } else {
+                            document.getElementById('taskModalTitle').textContent = 'Ошибка';
+                            document.getElementById('taskModalText').textContent = (data.error || 'Не удалось загрузить задачу.');
+                            document.getElementById('taskModal').classList.add('open');
+                        }
                     }
                 }
             })
             .catch(function() {
-                document.getElementById('taskModalTitle').textContent = 'Ошибка';
-                document.getElementById('taskModalText').textContent = 'Не удалось загрузить задачу.';
+                if (siegeOpenAtStart && chargeSeq !== siegeSeq) return;
+                if (document.getElementById('siegeOverlay').classList.contains('open')) {
+                    showSiegeCharge('Не удалось зарядить орудие. Попробуйте ещё раз.');
+                } else {
+                    document.getElementById('taskModalTitle').textContent = 'Ошибка';
+                    document.getElementById('taskModalText').textContent = 'Не удалось загрузить задачу.';
+                    document.getElementById('taskModal').classList.add('open');
+                }
             });
     }
 
     function closeTaskModal() {
+        siegeSeq += 1;
         document.getElementById('taskModal').classList.remove('open');
         state.currentRegionId = null;
         window._currentTask = null;
         window.territoryFocusProtection && window.territoryFocusProtection.disarm();
+        closeSiegeVisual();
     }
 
     function showEnergyModal(message) {
@@ -4066,6 +5482,9 @@ window.territoryFocusProtection = (function() {
 
     function submitTaskAnswer(regionId, taskId, answer) {
         const r = state.regions[regionId];
+        var beforeOwner = r ? r.ownerId : null;
+        var inSiege = document.getElementById('siegeOverlay').classList.contains('open');
+        var seq = siegeSeq;
         fetch('{{ url_for("api_territory_apply_action") }}', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -4074,24 +5493,79 @@ window.territoryFocusProtection = (function() {
             var data = result.data;
             if (!result.ok && !data.success && data.error) {
                 showToast(data.error || 'Ошибка', false);
+                if (inSiege) releaseSiegeSubmit();
                 return;
             }
             if (data.success && data.current_energy !== undefined) {
                 var ed = document.getElementById('energyDisplay');
                 if (ed) ed.textContent = data.current_energy;
             }
-            if (data.success && data.owner_clan_id !== undefined) {
+            if (data.success && data.owner_clan_id !== undefined && r) {
                 r.ownerId = data.owner_clan_id;
                 r.strength = data.strength != null ? data.strength : r.strength;
                 for (let i = 0; i < state.regions.length; i++) updateRegionUI(i);
                 renderGlobalProgress();
             }
+            var msg = data.correct ? 'Верно!' : 'Неверный ответ. Снаряд прошёл мимо.';
             if (data.correct) {
-                closeTaskModal();
-                var msg = 'Верно!';
                 if (data.xp_gained) msg += ' +' + data.xp_gained + ' опыта';
                 if (data.nums_gained) msg += ' +' + data.nums_gained + ' Нумов';
                 if (data.leveled_up) msg += ' Уровень ' + data.level + '!';
+            }
+            if (inSiege) {
+                document.getElementById('taskModal').classList.remove('open');
+                window.territoryFocusProtection && window.territoryFocusProtection.disarm();
+                var label = siegeOutcomeLabel(data, beforeOwner);
+                var wasAttack = siegeMode !== 'defend';
+                playSiegeShot(!!data.correct).then(function() {
+                    if (seq !== siegeSeq) return;
+                    if (data.correct) {
+                        siegeSession.hits += 1;
+                        var dealt = (typeof data.power === 'number') ? data.power : 0;
+                        if (wasAttack && data.owner_clan_id === playerClanId && beforeOwner !== playerClanId) {
+                            if (beforeOwner !== null && beforeOwner !== undefined) siegeSession.damage += dealt;
+                            siegeSession.fortified += (data.strength || 0);
+                        } else if (wasAttack) {
+                            siegeSession.damage += dealt;
+                        } else {
+                            siegeSession.fortified += dealt;
+                        }
+                        if (data.xp_gained) siegeSession.xp += data.xp_gained;
+                        if (data.nums_gained) siegeSession.nums += data.nums_gained;
+                        updatePlayerCard(data);
+                    } else {
+                        siegeSession.misses += 1;
+                    }
+                    var captured = data.correct && wasAttack && data.owner_clan_id === playerClanId && beforeOwner !== playerClanId;
+                    var strengthNow = (data.strength != null) ? data.strength : (r ? r.strength : 0);
+                    if (data.correct && captured && (beforeOwner === null || beforeOwner === undefined)) {
+                        setSiegeLast('Захват. Прочность области теперь ' + strengthNow + '. Дальше выстрелы укрепляют её. ' + msg);
+                    } else if (data.correct && captured) {
+                        setSiegeLast('Стены пали. Область ваша, прочность ' + strengthNow + '. Следующие выстрелы идут в защиту. ' + msg);
+                    } else if (data.correct && wasAttack) {
+                        setSiegeLast('Попадание: −' + (data.power || 0) + ' прочности. Осталось ' + strengthNow + '. ' + msg);
+                    } else if (data.correct) {
+                        setSiegeLast('Попадание: +' + (data.power || 0) + ' к прочности. Теперь ' + strengthNow + '. ' + msg);
+                    } else {
+                        setSiegeLast('Мимо. Прочность осталась ' + strengthNow + '. Энергия за этот выстрел уже потрачена.');
+                    }
+                    if (data.correct && wasAttack) {
+                        var shake = document.getElementById('siegeCastleShake');
+                        if (shake) shake.classList.add('scarred');
+                    }
+                    showToast(msg, !!data.correct);
+                    resetSiegeActors();
+                    showSiegeFloater(label.text, label.kind);
+                    releaseSiegeSubmit();
+                    refreshSiegeHud(regionId);
+                    showSiegeCharge(siegeMode === 'defend'
+                        ? 'Баллиста разряжена. Зарядите её для следующего выстрела.'
+                        : 'Катапульта разряжена. Зарядите её для следующего выстрела.');
+                });
+                return;
+            }
+            if (data.correct) {
+                closeTaskModal();
                 showToast(msg, true);
                 updatePlayerCard(data);
             } else {
@@ -4099,6 +5573,7 @@ window.territoryFocusProtection = (function() {
             }
         }).catch(function() {
             showToast('Ошибка отправки.', false);
+            if (inSiege) releaseSiegeSubmit();
         });
     }
 
@@ -4131,8 +5606,31 @@ window.territoryFocusProtection = (function() {
     document.getElementById('territoryConfirmYes').addEventListener('click', function() {
         const regionId = _pendingConfirmRegionId;
         closeConfirmModal();
-        if (regionId !== null) openTaskModal(regionId);
+        if (regionId !== null) openSiegeBattle(regionId);
     });
+    var siegeChargeBtn = document.getElementById('siegeChargeBtn');
+    if (siegeChargeBtn) {
+        siegeChargeBtn.addEventListener('click', function() {
+            if (siegeBusy || siegeRegionId === null || siegeRegionId === undefined) return;
+            markSiegeCharging();
+            openTaskModal(siegeRegionId);
+        });
+    }
+    var siegeSoundBtn = document.getElementById('siegeSound');
+    if (siegeSoundBtn) {
+        siegeSoundBtn.addEventListener('click', function() {
+            siegeMuted = !siegeMuted;
+            siegeSoundBtn.setAttribute('aria-pressed', siegeMuted ? 'false' : 'true');
+            siegeSoundBtn.textContent = siegeMuted ? 'Тихо' : 'Звук';
+        });
+    }
+    var siegeRetreatBtn = document.getElementById('siegeRetreat');
+    if (siegeRetreatBtn) {
+        siegeRetreatBtn.addEventListener('click', function() {
+            if (siegeBusy) return;
+            closeTaskModal();
+        });
+    }
     document.getElementById('territoryConfirmNo').addEventListener('click', function() {
         closeConfirmModal();
     });
@@ -4249,6 +5747,8 @@ window.territoryFocusProtection = (function() {
         var regionId = state.currentRegionId;
         var task = isDemogorgon ? demogTask : window._currentTask;
         if (!task || (!isDemogorgon && (regionId === null || !playerClanId))) {
+            var waitingSiege = !isDemogorgon && document.getElementById('siegeOverlay').classList.contains('open');
+            if (waitingSiege) return;
             closeTaskModal();
             return;
         }
@@ -4276,8 +5776,8 @@ window.territoryFocusProtection = (function() {
         } else {
             answer = document.getElementById('taskAnswerInput').value;
         }
-        closeTaskModal();
         if (isDemogorgon) {
+            closeTaskModal();
             // Ответ по Демогоргону
             fetch('{{ url_for("api_territory_demogorgons_answer") }}', {
                 method: 'POST',
@@ -4316,13 +5816,21 @@ window.territoryFocusProtection = (function() {
                 .catch(function() {
                     showToast('Ошибка сети при атаке по Демогоргону', false);
                 });
+        } else if (document.getElementById('siegeOverlay').classList.contains('open')) {
+            if (siegeBusy) return;
+            siegeBusy = true;
+            this.disabled = true;
+            var retreat = document.getElementById('siegeRetreat');
+            if (retreat) retreat.disabled = true;
+            submitTaskAnswer(regionId, task.id, answer);
         } else {
+            closeTaskModal();
             submitTaskAnswer(regionId, task.id, answer);
         }
     });
 
     document.getElementById('taskModal').addEventListener('click', function(e) {
-        if (e.target === this) closeTaskModal();
+        if (e.target === this && !this.classList.contains('in-siege')) closeTaskModal();
     });
 
     document.getElementById('energyModalOk').addEventListener('click', closeEnergyModal);
