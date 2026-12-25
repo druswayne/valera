@@ -562,6 +562,14 @@ USER_BASE_ENERGY = 15
 INITIAL_SKILL_POINTS = 10
 SKILL_POINTS_PER_LEVEL = 3
 USER_MAX_LEVEL = 1000
+# Боты бьют и держат области на 80% слабее обычного игрока: остаётся 20% силы.
+TERRITORY_BOT_POWER_FACTOR = 0.2
+TERRITORY_BOT_USERNAMES = frozenset({
+    'severok', 'morozko', 'karas', 'belka', 'kremen', 'vyuga', 'buran', 'tuman', 'iskra',
+    'mayak', 'shkval', 'shtil', 'rif', 'chaika', 'briz', 'parus', 'buhta', 'volna',
+    'yakor', 'kryuk', 'kompas', 'bochka', 'smola', 'kil', 'tros', 'trum', 'rul',
+    'baryga', 'fishka', 'kozyr', 'ten', 'moneta', 'lot', 'kurs', 'sklad', 'stavka',
+})
 
 # Базовый XP за уровень после 10-го (удвоено от базовых 64/40)
 XP_BASE_PER_LEVEL = 128
@@ -756,6 +764,12 @@ class User(UserMixin, db.Model):
         self.level = new_level
         return new_level, new_level > old_level
 
+    def _territory_bot_power(self, value):
+        """У ботов битвы урон и защита составляют 20% от обычных."""
+        if (self.username or '') not in TERRITORY_BOT_USERNAMES:
+            return value
+        return max(1, int(round(int(value or 0) * TERRITORY_BOT_POWER_FACTOR)))
+
     @property
     def damage(self):
         """Текущий урон персонажа: база + навыки + снаряжение + умения."""
@@ -763,9 +777,10 @@ class User(UserMixin, db.Model):
         try:
             bonuses = _get_equipment_bonuses(self.id)
             ab = _get_ability_bonuses(self.id)
-            return base + int(bonuses.get('damage_add', 0) or 0) + int(ab.get('damage_add', 0) or 0)
+            value = base + int(bonuses.get('damage_add', 0) or 0) + int(ab.get('damage_add', 0) or 0)
         except Exception:
-            return base
+            value = base
+        return self._territory_bot_power(value)
 
     @property
     def defense(self):
@@ -774,9 +789,10 @@ class User(UserMixin, db.Model):
         try:
             bonuses = _get_equipment_bonuses(self.id)
             ab = _get_ability_bonuses(self.id)
-            return base + int(bonuses.get('defense_add', 0) or 0) + int(ab.get('defense_add', 0) or 0)
+            value = base + int(bonuses.get('defense_add', 0) or 0) + int(ab.get('defense_add', 0) or 0)
         except Exception:
-            return base
+            value = base
+        return self._territory_bot_power(value)
 
     @property
     def energy(self):

@@ -2336,9 +2336,35 @@ body.siege-locked { overflow: hidden; }
     font-weight: bold;
     letter-spacing: 0.04em;
     cursor: pointer;
+    animation: siege-charge-pulse 1.35s ease-in-out infinite;
 }
-.siege-charge-btn:hover { color: #e8c86a; }
-.siege-charge-btn:disabled { opacity: 0.6; cursor: default; }
+.siege-charge-btn:hover,
+.siege-charge-btn:focus-visible {
+    color: #e8c86a;
+    animation: none;
+    box-shadow: 0 0 14px rgba(212, 168, 75, 0.45);
+}
+.siege-charge-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+    animation: none;
+    box-shadow: none;
+}
+@keyframes siege-charge-pulse {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(212, 168, 75, 0.55), 0 0 6px rgba(212, 168, 75, 0.2);
+        border-color: #5c4033;
+    }
+    50% {
+        transform: scale(1.07);
+        box-shadow: 0 0 0 10px rgba(212, 168, 75, 0), 0 0 20px rgba(232, 200, 106, 0.75);
+        border-color: #d4a84b;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .siege-charge-btn { animation: none; }
+}
 .siege-last {
     width: min(980px, 100%);
     margin: 6px 0 0;
@@ -6288,9 +6314,33 @@ window.territoryFocusProtection = (function() {
             var twang = false;
             var last = 0;
             var raf = 0;
+            var finished = false;
+            var safetyTimer = 0;
             function dur(sec) { return sec * scale; }
-            function stop() { cancelAnimationFrame(raf); }
-            siegeAnimStop = stop;
+            function stop() { cancelAnimationFrame(raf); raf = 0; }
+            function finish() {
+                if (finished) return;
+                finished = true;
+                if (safetyTimer) {
+                    clearTimeout(safetyTimer);
+                    safetyTimer = 0;
+                }
+                stop();
+                siegeAnimStop = null;
+                var shake = document.getElementById('siegeCastleShake');
+                if (shake) shake.removeAttribute('transform');
+                var army = document.getElementById('siegeArmy');
+                if (army) army.removeAttribute('transform');
+                siegeHide(stone);
+                siegeHide(bolt);
+                siegeHide(document.getElementById('sgBurst'));
+                if (field) field.classList.remove('is-firing');
+                var load = document.getElementById('sgBoltLoad');
+                if (load) load.setAttribute('opacity', '1');
+                resolve();
+            }
+            siegeAnimStop = finish;
+            safetyTimer = setTimeout(finish, 9000);
             function buildAttack(p0) {
                 var p2 = hit ? aim : {x:1705, y:305};
                 var p1 = { x: (p0.x + p2.x) / 2, y: (hit ? 55 : -125) + (siegeScene.arcLift || 0) };
@@ -6326,22 +6376,27 @@ window.territoryFocusProtection = (function() {
                 var region = state.regions[siegeRegionId];
                 if (region) updateSiegeBar(region.strength || 0);
             }
-            function finish() {
-                stop();
-                siegeAnimStop = null;
-                var shake = document.getElementById('siegeCastleShake');
-                if (shake) shake.removeAttribute('transform');
-                var army = document.getElementById('siegeArmy');
-                if (army) army.removeAttribute('transform');
-                siegeHide(stone);
-                siegeHide(bolt);
-                siegeHide(document.getElementById('sgBurst'));
-                if (field) field.classList.remove('is-firing');
+            function launchAttack(angle, at) {
+                if (launched) return;
+                launched = true;
+                releaseAt = at;
+                var cup = document.getElementById('sgCupStone');
+                if (cup) cup.setAttribute('opacity', '0');
+                buildAttack(siegeArmPoint(angle));
+                siegeTone(180, 0.1, 'triangle', 0.04);
+            }
+            function launchDefend(at) {
+                if (launched) return;
+                launched = true;
+                releaseAt = at;
                 var load = document.getElementById('sgBoltLoad');
-                if (load) load.setAttribute('opacity', '1');
-                resolve();
+                if (load) load.setAttribute('opacity', '0');
+                buildBolt();
+                siegeTone(760, 0.08, 'square', 0.04);
             }
             function frame(now) {
+                try {
+                if (finished) return;
                 if (seq !== siegeSeq) { finish(); return; }
                 if (!last) last = now;
                 var dt = Math.min(0.05, (now - last) / 1000);
@@ -6358,20 +6413,14 @@ window.territoryFocusProtection = (function() {
                         var su = (elapsed - swingStart) / dur(0.26);
                         var angle = -162 + 122 * su * su;
                         siegeSetArm(angle);
-                        if (!launched && angle >= -78) {
-                            launched = true;
-                            releaseAt = elapsed;
-                            var cup = document.getElementById('sgCupStone');
-                            if (cup) cup.setAttribute('opacity', '0');
-                            buildAttack(siegeArmPoint(angle));
-                            siegeTone(180, 0.1, 'triangle', 0.04);
-                        }
+                        if (!launched && angle >= -78) launchAttack(angle, elapsed);
                     } else if (elapsed < wobbleEnd && !reduce) {
                         var ku = (elapsed - swingEnd) / dur(0.45);
                         siegeSetArm(-40 + Math.sin(14 * ku) * 7 * (1 - ku));
                     } else if (elapsed >= wobbleEnd && !impacted) {
                         siegeSetArm(-40);
                     }
+                    if (!launched && elapsed >= swingEnd) launchAttack(-40, elapsed);
                     if (launched && !impacted) {
                         var fu = (elapsed - releaseAt) / flightDur;
                         if (fu < 1) {
@@ -6437,15 +6486,9 @@ window.territoryFocusProtection = (function() {
                     if (elapsed < dur(0.12)) {
                         var pu = elapsed / dur(0.12);
                         if (string) string.setAttribute('x1', (pu < 0.5 ? -14 + 24 * pu : -2 - 24 * (pu - 0.5)).toFixed(1));
-                        if (pu > 0.55 && !launched) {
-                            launched = true;
-                            releaseAt = elapsed;
-                            var load = document.getElementById('sgBoltLoad');
-                            if (load) load.setAttribute('opacity', '0');
-                            buildBolt();
-                            siegeTone(760, 0.08, 'square', 0.04);
-                        }
+                        if (pu > 0.55) launchDefend(elapsed);
                     }
+                    if (!launched && elapsed >= dur(0.12)) launchDefend(elapsed);
                     if (launched && !impacted) {
                         var fu2 = (elapsed - releaseAt) / flightDur;
                         if (fu2 < 1) {
@@ -6470,6 +6513,9 @@ window.territoryFocusProtection = (function() {
                     }
                 }
                 raf = requestAnimationFrame(frame);
+                } catch (err) {
+                    finish();
+                }
             }
             raf = requestAnimationFrame(frame);
         });
@@ -6919,18 +6965,49 @@ window.territoryFocusProtection = (function() {
         if (defEl && data.player_defense !== undefined) defEl.textContent = data.player_defense;
     }
 
+    function recoverSiegeAfterShot(message) {
+        releaseSiegeSubmit();
+        var overlay = document.getElementById('siegeOverlay');
+        if (!overlay || !overlay.classList.contains('open')) return;
+        var taskModal = document.getElementById('taskModal');
+        if (taskModal && taskModal.classList.contains('open')) return;
+        showSiegeCharge(message || (siegeMode === 'defend'
+            ? 'Баллиста разряжена. Зарядите её для следующего выстрела.'
+            : 'Катапульта разряжена. Зарядите её для следующего выстрела.'));
+    }
+
     function submitTaskAnswer(regionId, taskId, answer) {
         const r = state.regions[regionId];
         var beforeOwner = r ? r.ownerId : null;
         var inSiege = document.getElementById('siegeOverlay').classList.contains('open');
         var seq = siegeSeq;
+        var settled = false;
+        var waitTimer = 0;
+        function settle() {
+            if (settled) return false;
+            settled = true;
+            if (waitTimer) {
+                clearTimeout(waitTimer);
+                waitTimer = 0;
+            }
+            return true;
+        }
+        if (inSiege) {
+            waitTimer = setTimeout(function() {
+                if (!settle()) return;
+                showToast('Сервер не ответил. Попробуйте отправить ответ ещё раз.', false);
+                releaseSiegeSubmit();
+            }, 30000);
+        }
         fetch('{{ url_for("api_territory_apply_action") }}', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ region_index: regionId, task_id: taskId, answer: answer })
         }).then(function(res) { return res.json().then(function(d) { return { data: d, ok: res.ok }; }); }).then(function(result) {
-            var data = result.data;
-            if (!result.ok && !data.success && data.error) {
+            if (!settle()) return;
+            try {
+            var data = result.data || {};
+            if (!result.ok || !data.success) {
                 showToast(data.error || 'Ошибка', false);
                 if (data.guest_need_register) showGuestRegisterModal();
                 if (inSiege) releaseSiegeSubmit();
@@ -6960,6 +7037,7 @@ window.territoryFocusProtection = (function() {
                 var label = siegeOutcomeLabel(data, beforeOwner);
                 var wasAttack = siegeMode !== 'defend';
                 playSiegeShot(!!data.correct).then(function() {
+                    try {
                     if (seq !== siegeSeq) return;
                     if (data.correct) {
                         siegeSession.hits += 1;
@@ -7011,6 +7089,11 @@ window.territoryFocusProtection = (function() {
                             ? 'Баллиста разряжена. Зарядите её для следующего выстрела.'
                             : 'Катапульта разряжена. Зарядите её для следующего выстрела.');
                     }
+                    } catch (err) {
+                        recoverSiegeAfterShot();
+                    }
+                }).catch(function() {
+                    recoverSiegeAfterShot('Не удалось показать выстрел. Можно зарядить орудие снова.');
                 });
                 return;
             }
@@ -7023,7 +7106,15 @@ window.territoryFocusProtection = (function() {
                 showToast('Неверный ответ. Попробуйте ещё раз.', false);
                 if (window.territoryHints) window.territoryHints.flush();
             }
+            } catch (err) {
+                showToast('Ошибка обработки результата.', false);
+                if (inSiege) {
+                    if (document.getElementById('taskModal').classList.contains('open')) releaseSiegeSubmit();
+                    else recoverSiegeAfterShot();
+                }
+            }
         }).catch(function() {
+            if (!settle()) return;
             showToast('Ошибка отправки.', false);
             if (inSiege) releaseSiegeSubmit();
         });

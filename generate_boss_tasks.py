@@ -20,6 +20,7 @@
 import json
 import random
 import math
+import re
 from fractions import Fraction
 from typing import List, Dict, Tuple, Any, Optional
 
@@ -459,6 +460,51 @@ def _expr_peak_abs(expr: str) -> int:
     _eval(tree)
     return peak
 
+
+def _expr_min_value(expr: str) -> int:
+    """Наименьшее промежуточное значение при вычислении выражения."""
+    import ast
+
+    lowest = None
+
+    def _eval(node: ast.AST) -> int:
+        nonlocal lowest
+        if isinstance(node, ast.Expression):
+            return _eval(node.body)
+        if isinstance(node, ast.Constant) and isinstance(node.value, int):
+            value = node.value
+        elif isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            v = _eval(node.operand)
+            value = +v if isinstance(node.op, ast.UAdd) else -v
+        elif isinstance(node, ast.BinOp):
+            left = _eval(node.left)
+            right = _eval(node.right)
+            if isinstance(node.op, ast.Add):
+                value = left + right
+            elif isinstance(node.op, ast.Sub):
+                value = left - right
+            elif isinstance(node.op, ast.Mult):
+                value = left * right
+            elif isinstance(node.op, ast.Div):
+                if right == 0 or left % right != 0:
+                    raise ValueError("Non-integer division")
+                value = left // right
+            elif isinstance(node.op, ast.Pow):
+                if right < 0 or right > 5:
+                    raise ValueError("Bad exponent")
+                value = left ** right
+            else:
+                raise ValueError("Unsupported expression")
+        else:
+            raise ValueError("Unsupported expression")
+        if lowest is None or value < lowest:
+            lowest = value
+        return value
+
+    tree = ast.parse(expr, mode="eval")
+    _eval(tree)
+    return 0 if lowest is None else lowest
+
 # Параметры сложности: (ops_min, ops_max, num_min, num_max, power_chance, paren_chance)
 # Единая шкала: 1 — одно действие, 2 — 2–3 действия, 3 — 4–7 действий; результат — натуральное число
 _EXPRESSION_DIFFICULTY = {
@@ -606,6 +652,16 @@ def generate_territory_computations(difficulty: int) -> Dict[str, Any]:
 
         if result <= 0 or result > result_cap:
             continue
+        if _expr_min_value(ev) < 0:
+            continue
+        if "×" not in display and ":" not in display and "²" not in display and "³" not in display:
+            continue
+        if re.search(r"(\d+):\1\b", display):
+            continue
+        if re.search(r"\+(\d+)-\1\b", display) or re.search(r"-(\d+)\+\1\b", display):
+            continue
+        if re.search(r"(\d+)-\1\b", display):
+            continue
         if _expr_peak_abs(ev) > (220 if difficulty == 1 else (420 if difficulty == 2 else 720)):
             continue
 
@@ -620,12 +676,13 @@ def generate_territory_computations(difficulty: int) -> Dict[str, Any]:
         }
 
     # фоллбек — короткое задание с маленькими числами
-    a = random.randint(2, 9)
-    b = random.randint(2, 9)
+    a = random.randint(3, 9)
+    b = random.randint(2, 8)
+    c = random.randint(2, 9)
     return {
         "title": "Вычисления",
-        "description": f"Найдите значение выражения: {a}+{b} = ? В ответ укажите одно число.",
-        "correct_answer": str(a + b),
+        "description": f"Найдите значение выражения: {a}×{b}+{c} = ? В ответ укажите одно число.",
+        "correct_answer": str(a * b + c),
         "points": 12,
     }
 
@@ -736,7 +793,9 @@ def generate_equation_task(difficulty: int = 3) -> Dict[str, Any]:
                 room = c * b - x
                 if room < 0:
                     continue
-                a = random.randint(0, min(20, room))
+                if room < 1:
+                    continue
+                a = random.randint(1, min(20, room))
                 x = c * b - a
                 if x < 1 or x > 20:
                     continue
@@ -760,7 +819,7 @@ def generate_equation_task(difficulty: int = 3) -> Dict[str, Any]:
             # ((a*x + b) : c) + d = e
             a = random.randint(2, 6)
             c = random.randint(2, 6)
-            b = random.randint(0, 30)
+            b = random.randint(1, 30)
             d = random.randint(1, 20)
             left_num = a * x + b
             if left_num % c != 0:
@@ -817,6 +876,8 @@ def generate_equation_task(difficulty: int = 3) -> Dict[str, Any]:
                 temp = (x + a) * b - c
                 if temp <= 0 or temp % ddiv != 0:
                     continue
+            if c < 1:
+                continue
             e = temp // ddiv
             equation = f"((x+{a})·{b}-{c}):{ddiv}={e}"
             points = 26
@@ -979,7 +1040,9 @@ def generate_territory_gcd_lcm_task(difficulty: int) -> Dict[str, Any]:
                 if gcd(mults[0], mults[1]) != 1:
                     continue
                 a, b = g * mults[0], g * mults[1]
-                if a > 40 or b > 40 or a < 2 or b < 2:
+                if a > 40 or b > 40 or a < 2 or b < 2 or a == b:
+                    continue
+                if a % b == 0 or b % a == 0:
                     continue
                 result = gcd(a, b)
                 desc = f"Найдите НОД({a}, {b}). В ответ укажите только число."
@@ -989,14 +1052,15 @@ def generate_territory_gcd_lcm_task(difficulty: int) -> Dict[str, Any]:
                 result = gcd(a, b)
                 desc = f"Найдите НОД({a}, {b}). В ответ укажите только число."
         else:
-            a = random.randint(2, 12)
-            b = random.randint(2, 12)
-            if a == b:
+            for _lcm_try in range(40):
+                a = random.randint(2, 12)
                 b = random.randint(2, 12)
                 if a == b:
-                    b = (a % 12) + 2 if a < 11 else 2
-            result = lcm(a, b)
-            if result > 60:
+                    continue
+                result = lcm(a, b)
+                if result != max(a, b) and result <= 60:
+                    break
+            else:
                 a, b, result = 6, 8, 24
             desc = f"Найдите НОК({a}, {b}). В ответ укажите только число."
         title = random.choice(GCD_LCM_TITLES) + f" #{random.randint(1, 1000)}"
@@ -1023,13 +1087,15 @@ def generate_territory_gcd_lcm_task(difficulty: int) -> Dict[str, Any]:
                 if gcd(m1, m2) != 1:
                     continue
                 a, b = g * m1, g * m2
-                if a < 20 or b < 20 or a > 60 or b > 60:
+                if a < 20 or b < 20 or a > 60 or b > 60 or a == b:
+                    continue
+                if a % b == 0 or b % a == 0:
                     continue
                 result = gcd(a, b)
                 desc = f"Найдите НОД({a}, {b}). В ответ укажите только число."
                 break
             else:
-                a, b = 56, 84
+                a, b = 36, 48
                 result = gcd(a, b)
                 desc = f"Найдите НОД({a}, {b}). В ответ укажите только число."
         else:
@@ -1039,7 +1105,7 @@ def generate_territory_gcd_lcm_task(difficulty: int) -> Dict[str, Any]:
                 if a == b:
                     b = (a % 13) + 4 if a < 16 else 4
                 result = lcm(a, b)
-                if result <= 96:
+                if a != b and result != max(a, b) and result <= 96:
                     break
             else:
                 a, b, result = 8, 12, 24
@@ -1070,11 +1136,17 @@ def generate_territory_gcd_lcm_task(difficulty: int) -> Dict[str, Any]:
             a, b, c = g * m1, g * m2, g * m3
             if not (6 <= a <= 48 and 6 <= b <= 48 and 6 <= c <= 48):
                 continue
+            if len({a, b, c}) < 3:
+                continue
+            if a % b == 0 or b % a == 0 or a % c == 0 or c % a == 0 or b % c == 0 or c % b == 0:
+                continue
             result = _gcd3(a, b, c)
+            if result in (a, b, c):
+                continue
             desc = f"Найдите НОД({a}, {b}, {c}). В ответ укажите только число."
             break
         else:
-            a, b, c = 12, 18, 24
+            a, b, c = 18, 24, 30
             result = _gcd3(a, b, c)
             desc = f"Найдите НОД({a}, {b}, {c}). В ответ укажите только число."
     else:
@@ -1082,11 +1154,15 @@ def generate_territory_gcd_lcm_task(difficulty: int) -> Dict[str, Any]:
             a = random.randint(4, 18)
             b = random.randint(4, 18)
             c = random.randint(4, 18)
+            if len({a, b, c}) < 3:
+                continue
+            if a % b == 0 or b % a == 0 or a % c == 0 or c % a == 0 or b % c == 0 or c % b == 0:
+                continue
             result = _lcm3(a, b, c)
-            if 1 < result <= 72:
+            if 1 < result <= 72 and result != max(a, b, c):
                 break
         else:
-            a, b, c = 6, 8, 12
+            a, b, c = 6, 8, 9
             result = _lcm3(a, b, c)
         desc = f"Найдите НОК({a}, {b}, {c}). В ответ укажите только число."
     title = random.choice(GCD_LCM_TITLES) + f" #{random.randint(1, 1000)}"
@@ -1432,8 +1508,10 @@ def generate_common_denominator_task(difficulty: int) -> Dict[str, Any]:
 
         a = random.randint(1, b - 1)
         c = random.randint(1, d - 1)
+        if gcd(a, b) != 1 or gcd(c, d) != 1:
+            continue
         common_den = lcm(b, d)
-        if common_den > lcd_cap:
+        if common_den > lcd_cap or common_den == b or common_den == d:
             continue
         num1 = a * (common_den // b)
         num2 = c * (common_den // d)
@@ -1506,15 +1584,15 @@ def generate_proper_improper_fraction_task(difficulty: int) -> Dict[str, Any]:
         den = random.randint(max(2, den_lo), den_hi)
         if den < 2:
             continue
-        num_lo = den + 1
-        num_hi = den * (int_hi + 1)
+        num_lo = den * int_lo + 1
+        num_hi = den * (int_hi + 1) - 1
         num_hi = max(num_hi, num_lo)
         num = random.randint(num_lo, num_hi)
         if num % den == 0:
             continue
         attempts = 0
         while gcd(num, den) != 1 and attempts < 50:
-            num = random.randint(num_lo, min(num_hi, den * 3))
+            num = random.randint(num_lo, num_hi)
             if num % den == 0:
                 break
             attempts += 1
@@ -1567,19 +1645,33 @@ def generate_add_sub_fractions_task(difficulty: int) -> Dict[str, Any]:
 
     if difficulty == 1:
         # Одинаковые знаменатели: результат (a±c)/b, нужны a±c ≤ 99 и b ≤ 99
-        b = random.randint(2, min(20, MAX_FRAC_NUM_DEN))
-        d = b
-        if is_sum:
-            a = random.randint(1, max(1, min(b - 1, MAX_FRAC_NUM_DEN - 1)))
-            c = random.randint(1, max(1, min(b - 1, MAX_FRAC_NUM_DEN - a)))
-            num = a + c
-        else:
+        a = c = 1
+        b = 5
+        num = 2
+        for _ in range(80):
             b = random.randint(3, min(20, MAX_FRAC_NUM_DEN))
+            coprime = [n for n in range(1, b) if gcd(n, b) == 1]
+            if len(coprime) < 2:
+                continue
+            if is_sum:
+                a, c = random.sample(coprime, 2)
+                if a + c > MAX_FRAC_NUM_DEN:
+                    continue
+                num = a + c
+            else:
+                a = random.choice([n for n in coprime if n >= 2] or coprime)
+                smaller = [n for n in coprime if n < a]
+                if not smaller:
+                    continue
+                c = random.choice(smaller)
+                num = a - c
             d = b
-            a = random.randint(2, b - 1)
-            c = random.randint(1, a - 1)
-            num = a - c
-        den = b
+            den = b
+            break
+        else:
+            a, b, c, d = (2, 5, 1, 5) if is_sum else (4, 5, 1, 5)
+            num = a + c if is_sum else a - c
+            den = b
     elif difficulty == 2:
         # Взаимно простые знаменатели: b*d ≤ 99, a*d + c*b ≤ 99. Уровень 2 — знаменатели до 9.
         ok = False
@@ -1591,6 +1683,8 @@ def generate_add_sub_fractions_task(difficulty: int) -> Dict[str, Any]:
                 continue
             a = random.randint(1, b - 1)
             c = random.randint(1, d - 1)
+            if gcd(a, b) != 1 or gcd(c, d) != 1:
+                continue
             if is_sum:
                 num = a * d + c * b
                 if num > MAX_FRAC_NUM_DEN:
@@ -1627,14 +1721,21 @@ def generate_add_sub_fractions_task(difficulty: int) -> Dict[str, Any]:
             for _f in range(3):
                 den = random.randint(2, 11)
                 num = random.randint(1, den - 1)
+                if gcd(num, den) != 1:
+                    continue
                 fracs.append((num, den))
+            if len(fracs) != 3:
+                continue
+            values = [Fraction(n, d) for n, d in fracs]
+            if len(set(values)) < 3:
+                continue
             ops3 = [random.choice(["+", "-"]) for _ in range(2)]
             if all(o == "-" for o in ops3):
                 ops3[0] = "+"
-            result = Fraction(fracs[0][0], fracs[0][1])
+            result = values[0]
             ok_mid = True
             for idx, op3 in enumerate(ops3):
-                f_next = Fraction(fracs[idx + 1][0], fracs[idx + 1][1])
+                f_next = values[idx + 1]
                 if op3 == "+":
                     result += f_next
                 else:
@@ -1645,7 +1746,7 @@ def generate_add_sub_fractions_task(difficulty: int) -> Dict[str, Any]:
                 if result.numerator > MAX_FRAC_NUM_DEN or result.denominator > MAX_FRAC_NUM_DEN:
                     ok_mid = False
                     break
-            if not ok_mid or result <= 0:
+            if not ok_mid or result <= 0 or result in values:
                 continue
             a, b = fracs[0]
             c, d = fracs[1]
@@ -1702,7 +1803,7 @@ def generate_mul_div_fractions_task(difficulty: int) -> Dict[str, Any]:
     instruction = "Вычислите выражение выше. В ответе укажите несократимую дробь и выделите целую часть, если это возможно."
     points = 12 + difficulty * 4
 
-    if difficulty == 3 and random.random() < 0.55:
+    if difficulty == 3:
         # Цепочка: дробь × смешанное ÷ дробь (пример: 2/3 × 1 1/2 ÷ 5/6)
         den_lo, den_hi = 2, 9
         int_max = 2
@@ -1717,11 +1818,13 @@ def generate_mul_div_fractions_task(difficulty: int) -> Dict[str, Any]:
             mixed = [_one_mixed() for _ in range(3)]
             ops_chain = ["*", ":"]
             fracs = [_mixed_to_fraction(i, n, d) for i, n, d in mixed]
+            if any(f == 1 for f in fracs) or len(set(fracs)) < 3:
+                continue
             try:
                 result, within = _eval_chain_check_max_digits(fracs, ops_chain, MAX_FRAC_NUM_DEN)
             except ZeroDivisionError:
                 continue
-            if not within or result <= 0:
+            if not within or result <= 0 or result in fracs:
                 continue
             int_part, rem_num, rem_den = _to_mixed_irreducible(result.numerator, result.denominator)
             expr_html = _build_multi_frac_expr_html(mixed, ops_chain)
@@ -1754,6 +1857,8 @@ def generate_mul_div_fractions_task(difficulty: int) -> Dict[str, Any]:
     for _ in range(100):
         a = random.randint(low, high)
         b = random.randint(low, high)
+        if a == b or gcd(a, b) != 1:
+            continue
         if use_whole:
             whole_c = random.randint(2, min(9, MAX_FRAC_NUM_DEN // max(1, a)))
             c = whole_c
@@ -1764,6 +1869,10 @@ def generate_mul_div_fractions_task(difficulty: int) -> Dict[str, Any]:
         else:
             c = random.randint(low, high)
             d = random.randint(low, high)
+            if c == d or gcd(c, d) != 1:
+                continue
+            if a == c and b == d:
+                continue
             if is_mul:
                 num = a * c
                 den = b * d
@@ -1835,7 +1944,12 @@ def generate_mixed_numbers_task(difficulty: int) -> Dict[str, Any]:
         while g != 1 and b > 1:
             a = random.randint(1, b - 1)
             g = gcd(a, b)
-        int_p = random.randint(0, max_int)
+        if difficulty >= 3:
+            int_p = random.randint(1, max_int)
+        elif difficulty == 2:
+            int_p = random.randint(0, max_int)
+        else:
+            int_p = random.randint(0, max_int)
         return int_p, a, b
 
     op = "add"
@@ -1848,8 +1962,14 @@ def generate_mixed_numbers_task(difficulty: int) -> Dict[str, Any]:
         use_int = 1 if op in ("mul", "div") else int_max
         i1, n1, d1 = one_mixed(use_int)
         i2, n2, d2 = one_mixed(use_int)
+        if i1 == 0 and i2 == 0:
+            continue
+        if difficulty >= 3 and (i1 == 0 or i2 == 0):
+            continue
         num1 = i1 * d1 + n1
         num2 = i2 * d2 + n2
+        if op in ("div", "sub") and num1 * d2 == num2 * d1:
+            continue
         if op == "add":
             res_num = num1 * d2 + num2 * d1
             res_den = d1 * d2
@@ -1905,7 +2025,7 @@ def generate_part_of_whole_word_task(difficulty: Optional[int] = None) -> Dict[s
     elif difficulty == 2:
         variants = ["simple_part", "remaining_after_part", "remove_from_fraction"]
     elif difficulty == 3:
-        variants = ["simple_part", "remaining_after_part", "price_change", "remove_from_fraction", "rectangle", "two_step_remaining"]
+        variants = ["remaining_after_part", "price_change", "remove_from_fraction", "rectangle", "two_step_remaining"]
     else:
         variants = ["simple_part", "remaining_after_part", "price_change", "remove_from_fraction", "rectangle", "two_step_remaining"]
 
@@ -1918,8 +2038,14 @@ def generate_part_of_whole_word_task(difficulty: Optional[int] = None) -> Dict[s
         total_hi = 48 if difficulty == 1 else (96 if difficulty == 2 else 144)
         total = _pick_multiple(d, 12 if difficulty == 1 else 24, total_hi)
         part = total * n // d
-        unit = random.choice(["кг", "л", "шт.", "руб."])
-        obj = random.choice(["яблок", "конфет", "сока", "денег"])
+        unit, obj = random.choice([
+            ("кг", "яблок"),
+            ("шт.", "яблок"),
+            ("кг", "конфет"),
+            ("шт.", "конфет"),
+            ("л", "сока"),
+            ("руб.", "денег"),
+        ])
         description = (
             f"Дано {total} {unit} {obj}. Найдите {n}/{d} от этого количества. "
             f"В ответ укажите только число без единиц измерения"
@@ -1931,8 +2057,12 @@ def generate_part_of_whole_word_task(difficulty: Optional[int] = None) -> Dict[s
         n, d = _rand_coprime_fraction(2, 8)
         total = _pick_multiple(d, 24, 96)
         remaining = total * (d - n) // d
-        unit = random.choice(["кг", "л", "шт.", "руб."])
-        obj = random.choice(["овощей", "фруктов", "воды", "карандашей"])
+        unit, obj = random.choice([
+            ("кг", "овощей"),
+            ("кг", "фруктов"),
+            ("л", "воды"),
+            ("шт.", "карандашей"),
+        ])
         action = random.choice(["потратили", "продали", "израсходовали", "убрали"])
         description = (
             f"Было {total} {unit} {obj}. {action.capitalize()} {n}/{d} от всего количества. "
@@ -1975,15 +2105,16 @@ def generate_part_of_whole_word_task(difficulty: Optional[int] = None) -> Dict[s
         removed = random.randint(1, min(8, red - 1))
         remaining = red - removed
         description = (
-            f"В коробке {total} карандашей, {n}/{d} — красные. Убрали {removed} красных. "
+            f"В коробке {total} {_ru_count_word(total, 'карандаш', 'карандаша', 'карандашей')}, "
+            f"{n}/{d} — красные. Убрали {removed} {_ru_count_word(removed, 'красный', 'красных', 'красных')}. "
             f"Сколько красных осталось? В ответ укажите только число"
         )
         points = 22
         return {"title": title, "description": description, "correct_answer": str(remaining), "points": points * 2, "_meta": {"variant": variant, "total": total, "n": n, "d": d, "removed": removed, "ans": remaining}}
 
     if variant == "rectangle":
-        width = _pick_multiple(7, 14, 42)  # чтобы дроби 4/7, 3/7 и т.п. давали целое
-        n, d = random.choice([(4, 7), (5, 7), (3, 7), (2, 7)])
+        n, d = random.choice([(7, 4), (5, 3), (3, 2), (4, 3), (5, 4)])
+        width = _pick_multiple(d, 12, 36)  # длина больше ширины и остаётся целой
         length = width * n // d
         perim = 2 * (width + length)
         description = (
@@ -2007,7 +2138,7 @@ def generate_part_of_whole_word_task(difficulty: Optional[int] = None) -> Dict[s
             if remaining <= 0:
                 continue
             description = (
-                f"В книге {total} страниц. Сначала прочитали {n1}/{d1} всех страниц, "
+                f"В книге {total} {_ru_count_word(total, 'страница', 'страницы', 'страниц')}. Сначала прочитали {n1}/{d1} всех страниц, "
                 f"затем {n2}/{d2} от оставшихся. Сколько страниц осталось прочитать? "
                 f"В ответ укажите только число"
             )
@@ -2058,9 +2189,15 @@ def generate_whole_from_part_word_task(difficulty: Optional[int] = None) -> Dict
         rem_num //= g
         rem_den //= g
         remaining = total * rem_num // rem_den
-        obj = random.choice(["фруктов", "карандашей", "рублей", "книг"])
+        obj_forms = random.choice([
+            ("фрукт", "фрукта", "фруктов"),
+            ("карандаш", "карандаша", "карандашей"),
+            ("рубль", "рубля", "рублей"),
+            ("книга", "книги", "книг"),
+        ])
         description = (
-            f"После изменений осталось {remaining} {obj}. Это {rem_num}/{rem_den} от всего количества. "
+            f"После изменений осталось {remaining} {_ru_count_word(remaining, *obj_forms)}. "
+            f"Это {rem_num}/{rem_den} от всего количества. "
             f"Сколько было всего? В ответ укажите только число"
         )
         points = 26
@@ -2106,27 +2243,34 @@ def generate_part_fraction_word_task(difficulty: Optional[int] = None) -> Dict[s
             "total_forms": ("ученик", "ученика", "учеников"),
             "cat1_forms": ("мальчик", "мальчика", "мальчиков"),
             "cat1_nom": "мальчики",
+            "cat1_gen": "мальчиков",
             "cat2_nom": "девочки",
         },
         {
             "place": "В коробке",
             "total_forms": ("конфета", "конфеты", "конфет"),
             "cat1_forms": ("шоколадная конфета", "шоколадные конфеты", "шоколадных конфет"),
+            "cat1_acc": ("шоколадную конфету", "шоколадные конфеты", "шоколадных конфет"),
             "cat1_nom": "шоколадные конфеты",
+            "cat1_gen": "шоколадных конфет",
             "cat2_nom": "карамельные конфеты",
         },
         {
             "place": "В корзине",
             "total_forms": ("яблоко", "яблока", "яблок"),
             "cat1_forms": ("красное яблоко", "красных яблока", "красных яблок"),
+            "cat1_acc": ("красное яблоко", "красных яблока", "красных яблок"),
             "cat1_nom": "красные яблоки",
+            "cat1_gen": "красных яблок",
             "cat2_nom": "зелёные яблоки",
         },
         {
             "place": "В библиотеке",
             "total_forms": ("книга", "книги", "книг"),
             "cat1_forms": ("учебник", "учебника", "учебников"),
+            "cat1_acc": ("учебник", "учебника", "учебников"),
             "cat1_nom": "учебники",
+            "cat1_gen": "учебников",
             "cat2_nom": "художественные книги",
         },
     ]
@@ -2137,7 +2281,7 @@ def generate_part_fraction_word_task(difficulty: Optional[int] = None) -> Dict[s
         change = False
     else:
         total0 = random.randint(20, 120)
-        change = difficulty >= 2 and random.random() < (0.55 if difficulty >= 3 else 0.35)
+        change = difficulty >= 2 and (difficulty >= 3 or random.random() < 0.35)
     part10 = random.randint(1, total0 - 1)
 
     total_one, total_two, total_five = ctx["total_forms"]
@@ -2181,15 +2325,24 @@ def generate_part_fraction_word_task(difficulty: Optional[int] = None) -> Dict[s
     part1_phrase0 = plural_ru(part10, cat1_one, cat1_two, cat1_five)
     if change:
         delta_abs = abs(delta)
-        if delta > 0:
-            change_sentence = f"Затем пришло ещё {delta_abs} {plural_ru(delta_abs, cat1_one, cat1_two, cat1_five)}."
+        if ctx["place"] == "В классе":
+            if delta > 0:
+                verb = "пришёл" if delta_abs == 1 else "пришло"
+                change_sentence = f"Затем {verb} ещё {delta_abs} {plural_ru(delta_abs, cat1_one, cat1_two, cat1_five)}."
+            else:
+                verb = "ушёл" if delta_abs == 1 else "ушло"
+                change_sentence = f"Затем {verb} {delta_abs} {plural_ru(delta_abs, cat1_one, cat1_two, cat1_five)}."
         else:
-            change_sentence = f"Затем ушло {delta_abs} {plural_ru(delta_abs, cat1_one, cat1_two, cat1_five)}."
+            acc_one, acc_two, acc_five = ctx.get("cat1_acc", (cat1_one, cat1_two, cat1_five))
+            if delta > 0:
+                change_sentence = f"Затем добавили ещё {delta_abs} {plural_ru(delta_abs, acc_one, acc_two, acc_five)}."
+            else:
+                change_sentence = f"Затем убрали {delta_abs} {plural_ru(delta_abs, acc_one, acc_two, acc_five)}."
         description = (
             f"{ctx['place']} было {total0} {total_phrase}, из них {part10} {part1_phrase0}. "
             f"{change_sentence} "
             f"Теперь всего стало {total} {plural_ru(total, total_one, total_two, total_five)}, "
-            f"а {ctx['cat1_nom']} стало {part1}. "
+            f"а {ctx['cat1_gen']} стало {part1}. "
             f"Какую часть всех {total_five} составляют {asked_nom}? "
             f"В ответ укажите несократимую дробь в формате 5/6 без пробелов"
         )
@@ -2480,7 +2633,7 @@ def generate_territory_motion_task(difficulty: int) -> Dict[str, Any]:
     elif difficulty == 2:
         motion_type = random.choice(["meet", "opposite", "catchup"])
     else:
-        motion_type = random.choice(["meet", "opposite", "catchup", "downstream", "upstream"])
+        motion_type = random.choice(["catchup", "downstream", "upstream", "downstream", "upstream"])
     task = generate_motion_task(motion_type, difficulty)
     return {
         "title": "Задачи на движение",
@@ -2610,7 +2763,12 @@ def generate_two_unknowns_word_task(difficulty: Optional[int] = None) -> Dict[st
             {
                 "kind": "money",
                 "unit": "руб.",
-                "items": [("бита", "мяч"), ("книга", "тетрадь"), ("ручка", "карандаш"), ("куртка", "шапка")],
+                "items": [
+                    ("Бита", "мяч", "бита", "мяч", "биты"),
+                    ("Книга", "тетрадь", "книга", "тетрадь", "книги"),
+                    ("Ручка", "карандаш", "ручка", "карандаш", "ручки"),
+                    ("Куртка", "шапка", "куртка", "шапка", "куртки"),
+                ],
             },
             {
                 "kind": "length",
@@ -2633,7 +2791,12 @@ def generate_two_unknowns_word_task(difficulty: Optional[int] = None) -> Dict[st
         ]
 
         ctx = random.choice(contexts)
-        item_big, item_small = random.choice(ctx["items"])
+        item = random.choice(ctx["items"])
+        if ctx["kind"] == "money":
+            item_big_nom, item_small_nom, item_big, item_small, item_big_gen = item
+        else:
+            item_big, item_small = item
+            item_big_nom = item_small_nom = item_big_gen = ""
 
         # Подбираем x,y так, чтобы (T ± D) были целыми и >0
         y = random.randint(6, 40)
@@ -2667,8 +2830,8 @@ def generate_two_unknowns_word_task(difficulty: Optional[int] = None) -> Dict[st
         if kind == "money":
             # ВАЖНО: unit уже содержит точку ("руб."), поэтому не ставим "руб.." в конце предложения.
             description = (
-                f"{item_big.capitalize()} и {item_small} стоят {t} {unit} "
-                f"{item_small.capitalize()} на {d} {unit} дешевле {item_big}. "
+                f"{item_big_nom} и {item_small_nom} стоят {t} {unit} "
+                f"{item_small_nom.capitalize()} на {d} {unit} дешевле {item_big_gen}. "
                 f"Сколько стоит {ask_item}? В ответ укажите только число"
             )
         elif kind == "length":
@@ -2681,14 +2844,14 @@ def generate_two_unknowns_word_task(difficulty: Optional[int] = None) -> Dict[st
             description = (
                 f"Сумма масс {item_big} и {item_small} равна {t} {unit}. "
                 f"Масса {item_small} на {d} {unit} меньше массы {item_big}. "
-                f"Сколько весит {ask_item}? В ответ укажите только число"
+                f"Чему равна масса {ask_item}? В ответ укажите только число"
             )
         else:  # pages
             description = (
                 f"{item_big.capitalize()} и {item_small} вместе {t} {unit} "
                 f"(здесь {unit} — это страницы). "
                 f"{item_small.capitalize()} на {d} {unit} меньше, чем {item_big}. "
-                f"Сколько {unit} {ask_item}? В ответ укажите только число"
+                f"Сколько страниц {ask_item}? В ответ укажите только число"
             )
 
         ans = x if ask_big else y
@@ -2717,19 +2880,18 @@ def generate_two_unknowns_word_task(difficulty: Optional[int] = None) -> Dict[st
             total = big + small
 
         contexts = [
-            {"what": "фруктов", "where_sg": "корзине", "where_pl": "корзинах"},
-            {"what": "книг", "where_sg": "коробке", "where_pl": "коробках"},
-            {"what": "карандашей", "where_sg": "пенале", "where_pl": "пеналах"},
-            {"what": "конфет", "where_sg": "пакете", "where_pl": "пакетах"},
+            {"forms": ("фрукт", "фрукта", "фруктов"), "one": "одной", "other": "другой", "where_sg": "корзине", "where_pl": "корзинах", "bigger": "большей корзине"},
+            {"forms": ("книга", "книги", "книг"), "one": "одной", "other": "другой", "where_sg": "коробке", "where_pl": "коробках", "bigger": "большей коробке"},
+            {"forms": ("карандаш", "карандаша", "карандашей"), "one": "одном", "other": "другом", "where_sg": "пенале", "where_pl": "пеналах", "bigger": "большем пенале"},
+            {"forms": ("конфета", "конфеты", "конфет"), "one": "одном", "other": "другом", "where_sg": "пакете", "where_pl": "пакетах", "bigger": "большем пакете"},
         ]
         ctx = random.choice(contexts)
-        what = ctx["what"]
-        where_sg = ctx["where_sg"]
-        where_pl = ctx["where_pl"]
+        what = _ru_count_word(total, *ctx["forms"])
+        times = "раза" if k in (2, 3, 4) else "раз"
         description = (
-            f"В одной {where_sg} в {k} раз больше {what}, чем в другой. "
-            f"В двух {where_pl} {total} {what}. "
-            f"Сколько {what} в большей {where_sg}? В ответ укажите только число"
+            f"В {ctx['one']} {ctx['where_sg']} в {k} {times} больше {_ru_count_word(5, *ctx['forms'])}, чем в {ctx['other']}. "
+            f"В двух {ctx['where_pl']} {total} {what}. "
+            f"Сколько {_ru_count_word(5, *ctx['forms'])} в {ctx['bigger']}? В ответ укажите только число"
         )
         ans = big
         points = 24
@@ -2753,18 +2915,18 @@ def generate_two_unknowns_word_task(difficulty: Optional[int] = None) -> Dict[st
         diff = big - small
 
     contexts = [
-        {"what": "фруктов", "where_sg": "корзине"},
-        {"what": "марок", "where_sg": "альбоме"},
-        {"what": "шариков", "where_sg": "коробке"},
-        {"what": "орехов", "where_sg": "пакете"},
+        {"forms": ("фрукт", "фрукта", "фруктов"), "one": "одной", "other": "другой", "where_sg": "корзине", "bigger": "большей корзине"},
+        {"forms": ("марка", "марки", "марок"), "acc": ("марку", "марки", "марок"), "one": "одном", "other": "другом", "where_sg": "альбоме", "bigger": "большем альбоме"},
+        {"forms": ("шарик", "шарика", "шариков"), "one": "одной", "other": "другой", "where_sg": "коробке", "bigger": "большей коробке"},
+        {"forms": ("орех", "ореха", "орехов"), "one": "одном", "other": "другом", "where_sg": "пакете", "bigger": "большем пакете"},
     ]
     ctx = random.choice(contexts)
-    what = ctx["what"]
-    where = ctx["where_sg"]
+    many = _ru_count_word(5, *ctx["forms"])
+    times = "раза" if k in (2, 3, 4) else "раз"
     description = (
-        f"В одной {where} в {k} раз больше {what}, чем в другой. "
-        f"В большей {where} на {diff} {what} больше. "
-        f"Сколько {what} в большей {where}? В ответ укажите только число"
+        f"В {ctx['one']} {ctx['where_sg']} в {k} {times} больше {many}, чем в {ctx['other']}. "
+        f"В {ctx['bigger']} на {diff} {_ru_count_word(diff, *(ctx.get('acc') or ctx['forms']))} больше. "
+        f"Сколько {many} в {ctx['bigger']}? В ответ укажите только число"
     )
     ans = big
     points = 26
@@ -2775,6 +2937,19 @@ def generate_two_unknowns_word_task(difficulty: Optional[int] = None) -> Dict[st
         "points": points * 2,
         "_meta": {"variant": variant, "k": k, "small": small, "big": big, "diff": diff, "ans": ans},
     }
+
+
+def _ru_count_word(n: int, one: str, two: str, five: str) -> str:
+    n_abs = abs(n)
+    n10 = n_abs % 10
+    n100 = n_abs % 100
+    if 11 <= n100 <= 14:
+        return five
+    if n10 == 1:
+        return one
+    if 2 <= n10 <= 4:
+        return two
+    return five
 
 
 def _time_unit_word(n: int, unit: str) -> str:
@@ -2811,20 +2986,64 @@ JOINT_WORK_TEMPLATES_L2 = [
     },
 ]
 
-JOINT_WORK_TEMPLATES_L3 = [
-    {
-        "description": "Если использовать большой насос, то цистерна наполнится за 4 ч, а если маленький — за 16 ч. Какая часть цистерны будет заполнена, если оба насоса включить одновременно на 3 ч? В ответ укажите несократимую дробь в формате 5/6.",
-        "correct_answer": "15/16",
-    },
-    {
-        "description": "Мастер может обработать партию деталей за 5 ч, а его ученик — за 20 ч. Успеют ли они обработать партию деталей за 3 ч, если будут работать вместе? В ответ укажите да или нет.",
-        "correct_answer": "нет",
-    },
-    {
+def _joint_work_l3_template() -> Dict[str, str]:
+    """Случайный шаблон уровня 3 с разными числами, без повторяющихся фиксированных условий."""
+    kind = random.choice(["pumps", "master", "pipes"])
+    if kind == "pumps":
+        for _ in range(60):
+            t1 = random.choice([3, 4, 5, 6, 8, 10])
+            t2 = random.choice([8, 10, 12, 15, 16, 20, 24])
+            hours = random.randint(2, 4)
+            if t1 == t2 or t2 <= t1:
+                continue
+            part = Fraction(hours, t1) + Fraction(hours, t2)
+            if 0 < part < 1:
+                return {
+                    "description": (
+                        f"Если использовать большой насос, то цистерна наполнится за {t1} ч, "
+                        f"а если маленький — за {t2} ч. Какая часть цистерны будет заполнена, "
+                        f"если оба насоса включить одновременно на {hours} ч? "
+                        f"В ответ укажите несократимую дробь в формате 5/6."
+                    ),
+                    "correct_answer": f"{part.numerator}/{part.denominator}",
+                }
+    elif kind == "master":
+        for _ in range(60):
+            together = random.randint(3, 8)
+            master = random.randint(together + 1, together + 12)
+            if (master * together) % (master - together) != 0:
+                continue
+            apprentice = (master * together) // (master - together)
+            if apprentice <= master or apprentice > 30:
+                continue
+            return {
+                "description": (
+                    f"Мастер может обработать партию деталей за {master} ч, "
+                    f"а его ученик — за {apprentice} ч. За сколько часов они обработают партию вместе? "
+                    f"В ответ укажите только число (ч)."
+                ),
+                "correct_answer": str(together),
+            }
+    for _ in range(60):
+        t1 = random.choice([4, 5, 6, 8, 10, 12])
+        t2 = random.choice([9, 10, 12, 15, 16, 18, 20])
+        hours = random.randint(2, 3)
+        if t1 == t2:
+            continue
+        part = Fraction(hours, t1) + Fraction(hours, t2)
+        if 0 < part < 1:
+            return {
+                "description": (
+                    f"Через одну трубу бассейн наполняется водой за {t1} ч, через другую — за {t2} ч. "
+                    f"Какая часть бассейна будет заполнена, если одновременно открыть краны на обеих трубах "
+                    f"на {hours} ч? В ответ укажите несократимую дробь в формате 5/6."
+                ),
+                "correct_answer": f"{part.numerator}/{part.denominator}",
+            }
+    return {
         "description": "Через одну трубу бассейн наполняется водой за 6 ч, через другую — за 15 ч. Какая часть бассейна будет заполнена, если одновременно открыть краны на обеих трубах на 2 ч? В ответ укажите несократимую дробь в формате 5/6.",
         "correct_answer": "7/15",
-    },
-]
+    }
 
 
 def generate_joint_work_task(difficulty: int) -> Dict[str, Any]:
@@ -2837,7 +3056,7 @@ def generate_joint_work_task(difficulty: int) -> Dict[str, Any]:
     points = 12 + difficulty * 4
 
     # Для 2–3 уровня с вероятностью 50% выдаём шаблонную задачу
-    if difficulty == 2 and JOINT_WORK_TEMPLATES_L2 and random.random() < 0.5:
+    if difficulty == 2 and JOINT_WORK_TEMPLATES_L2 and random.random() < 0.25:
         t = random.choice(JOINT_WORK_TEMPLATES_L2)
         return {
             "title": "Совместная работа",
@@ -2846,8 +3065,8 @@ def generate_joint_work_task(difficulty: int) -> Dict[str, Any]:
             "points": points,
             "_meta": {"template": True, "difficulty": 2},
         }
-    if difficulty == 3 and JOINT_WORK_TEMPLATES_L3 and random.random() < 0.5:
-        t = random.choice(JOINT_WORK_TEMPLATES_L3)
+    if difficulty == 3 and random.random() < 0.25:
+        t = _joint_work_l3_template()
         return {
             "title": "Совместная работа",
             "description": t["description"],
@@ -2879,10 +3098,12 @@ def generate_joint_work_task(difficulty: int) -> Dict[str, Any]:
             time_word_t = _time_unit_word(T, unit_key)
             time_word_1 = _time_unit_word(t1, unit_key)
             time_word_2 = _time_unit_word(t2, unit_key)
+            alone_first = "один" if ctx["names"][0] in ("Мастер", "Ученик") else "одна"
+            alone_second = "один" if ctx["names"][1] in ("Мастер", "Ученик") else "одна"
             desc = (
                 f"{ctx['names'][0]} и {ctx['names'][1].lower()} вместе могут {ctx['action']} {ctx['object']} "
-                f"за {T} {time_word_t}. {ctx['names'][0]} одна выполняет эту работу за {t1} {time_word_1}. "
-                f"За сколько времени ({unit_word}) {ctx['names'][1].lower()} выполнит работу одна? "
+                f"за {T} {time_word_t}. {ctx['names'][0]} {alone_first} выполняет эту работу за {t1} {time_word_1}. "
+                f"За сколько времени ({unit_word}) {ctx['names'][1].lower()} выполнит работу {alone_second}? "
                 f"В ответ укажите только число"
             )
             return {
@@ -2918,6 +3139,8 @@ def generate_joint_work_task(difficulty: int) -> Dict[str, Any]:
             if difficulty == 1:
                 t1 = random.randint(2, 8)
                 t2 = random.randint(2, 8)
+                if t1 == t2:
+                    t2 = 3 if t1 != 3 else 4
             elif difficulty == 2:
                 t1 = random.randint(3, 12)
                 t2 = random.randint(3, 12)
@@ -2929,6 +3152,14 @@ def generate_joint_work_task(difficulty: int) -> Dict[str, Any]:
             g = gcd(sum_rates_num, sum_rates_den)
             num = sum_rates_num // g
             den = sum_rates_den // g
+            if num >= den:
+                t1 = max(t1, 3)
+                t2 = max(t2, 3)
+                sum_rates_num = t1 + t2
+                sum_rates_den = t1 * t2
+                g = gcd(sum_rates_num, sum_rates_den)
+                num = sum_rates_num // g
+                den = sum_rates_den // g
             correct_answer = f"{num}/{den}"
             time_word_1 = _time_unit_word(t1, unit_key)
             time_word_2 = _time_unit_word(t2, unit_key)
@@ -2979,7 +3210,7 @@ def generate_joint_work_task(difficulty: int) -> Dict[str, Any]:
                 g = gcd(num_rate, den_rate)
                 num = num_rate // g
                 den = den_rate // g
-                if den <= 60:
+                if den <= 60 and num < den:
                     break
             else:
                 t1, t2, t3 = 4, 6, 12
@@ -3069,12 +3300,12 @@ def generate_territory_geometry_task(difficulty: int) -> Dict[str, Any]:
     if difficulty == 1:
         pool = direct_kinds
     elif difficulty == 2:
-        pool = direct_kinds + ["perimeter_inverse", "area_inverse", "area_triangle_bh_inverse"]
+        pool = ["perimeter_inverse", "area_inverse", "area_triangle_bh_inverse", "area_triangle_bh_direct"]
     else:
-        pool = all_kinds + ["area_triangle_bh_inverse", "rect_area_side_perimeter"]
+        pool = ["perimeter_inverse", "area_inverse", "area_triangle_bh_inverse", "linked_unknowns", "rect_area_side_perimeter"]
     task_kind = random.choice(pool)
     # На сложности 3 чаще связанные
-    if difficulty == 3 and random.random() < 0.4:
+    if difficulty == 3 and random.random() < 0.55:
         task_kind = random.choice(["linked_unknowns", "rect_area_side_perimeter"])
 
     points = 10 + difficulty * 4
@@ -3110,6 +3341,8 @@ def generate_territory_geometry_task(difficulty: int) -> Dict[str, Any]:
     if task_kind == "area_rect_direct":
         a = random.randint(2, side_hi)
         b = random.randint(2, side_hi)
+        if a == b:
+            b = a + 1 if a < side_hi else a - 1
         S = a * b
         desc = f"Стороны прямоугольника равны {a} см и {b} см. Найдите площадь (в см²). В ответ укажите одно число."
         return {"title": title, "description": desc, "correct_answer": str(S), "points": points}
@@ -3212,18 +3445,19 @@ def generate_territory_geometry_task(difficulty: int) -> Dict[str, Any]:
         if sub == "rect_length_width_ratio":
             # Длина в k раз больше ширины, периметр P. Найти длину или ширину или площадь.
             k = random.randint(2, 5)
+            times = "раза" if k in (2, 3, 4) else "раз"
             w = random.randint(3, 10)
             length = k * w
             P = 2 * (length + w)
             ask = random.choice(["width", "length", "area"])
             if ask == "width":
-                desc = f"Прямоугольник имеет периметр {P} см. Длина в {k} раза больше ширины. Найдите ширину (в см). В ответ укажите одно число."
+                desc = f"Прямоугольник имеет периметр {P} см. Длина в {k} {times} больше ширины. Найдите ширину (в см). В ответ укажите одно число."
                 ans = w
             elif ask == "length":
-                desc = f"Прямоугольник имеет периметр {P} см. Длина в {k} раза больше ширины. Найдите длину (в см). В ответ укажите одно число."
+                desc = f"Прямоугольник имеет периметр {P} см. Длина в {k} {times} больше ширины. Найдите длину (в см). В ответ укажите одно число."
                 ans = length
             else:
-                desc = f"Прямоугольник имеет периметр {P} см. Длина в {k} раза больше ширины. Найдите площадь (в см²). В ответ укажите одно число."
+                desc = f"Прямоугольник имеет периметр {P} см. Длина в {k} {times} больше ширины. Найдите площадь (в см²). В ответ укажите одно число."
                 ans = length * w
             return {"title": title, "description": desc, "correct_answer": str(ans), "points": points}
         if sub == "rect_perimeter_one_side":
@@ -3283,11 +3517,12 @@ def generate_territory_quantities_task(difficulty: int) -> Dict[str, Any]:
     title = random.choice(QUANTITIES_TITLES) + f" #{random.randint(1, 1000)}"
 
     # Собираем допустимые типы по сложности
-    task_types = ["convert_time", "convert_length", "convert_weight", "convert_area"]
-    if difficulty >= 2:
-        task_types += ["ops_time_sum", "ops_length", "ops_weight"]
-    if difficulty >= 3:
-        task_types += ["ops_time_div_add", "century", "convert_days_hours"]
+    if difficulty == 1:
+        task_types = ["convert_time", "convert_length", "convert_weight", "convert_area"]
+    elif difficulty == 2:
+        task_types = ["ops_time_sum", "ops_length", "ops_weight", "convert_time", "convert_length"]
+    else:
+        task_types = ["ops_time_div_add", "century", "convert_days_hours"]
     task_kind = random.choice(task_types)
 
     # --- Перевод времени: X ч Y мин в минутах ---
@@ -3308,17 +3543,29 @@ def generate_territory_quantities_task(difficulty: int) -> Dict[str, Any]:
             metr = random.randint(1, 12)
             cm = random.choice([0, 10, 20, 25, 50]) if difficulty == 1 else random.randint(0, 99)
             total = metr * 100 + cm
-            desc = f"Выразите {metr} м {cm} см в сантиметрах. В ответ укажите одно число."
+            desc = (
+                f"Выразите {metr} м в сантиметрах. В ответ укажите одно число."
+                if cm == 0
+                else f"Выразите {metr} м {cm} см в сантиметрах. В ответ укажите одно число."
+            )
         elif variant == "km_m_to_m":
             km = random.randint(1, 6)
             metr = random.choice([0, 50, 100, 200, 500]) if difficulty == 1 else random.randint(0, 900)
             total = km * 1000 + metr
-            desc = f"Выразите {km} км {metr} м в метрах. В ответ укажите одно число."
+            desc = (
+                f"Выразите {km} км в метрах. В ответ укажите одно число."
+                if metr == 0
+                else f"Выразите {km} км {metr} м в метрах. В ответ укажите одно число."
+            )
         else:
             dm = random.randint(1, 50)
             cm = random.randint(0, 9)
             total = dm * 10 + cm
-            desc = f"Выразите {dm} дм {cm} см в сантиметрах. В ответ укажите одно число."
+            desc = (
+                f"Выразите {dm} дм в сантиметрах. В ответ укажите одно число."
+                if cm == 0
+                else f"Выразите {dm} дм {cm} см в сантиметрах. В ответ укажите одно число."
+            )
         return {"title": title, "description": desc, "correct_answer": str(total), "points": points}
 
     # --- Перевод веса: кг и г в г; т и кг в кг ---
@@ -3327,12 +3574,20 @@ def generate_territory_quantities_task(difficulty: int) -> Dict[str, Any]:
             kg = random.randint(1, 8)
             g = random.choice([0, 50, 100, 200, 250, 500]) if difficulty == 1 else random.randint(0, 900)
             total = kg * 1000 + g
-            desc = f"Выразите {kg} кг {g} г в граммах. В ответ укажите одно число."
+            desc = (
+                f"Выразите {kg} кг в граммах. В ответ укажите одно число."
+                if g == 0
+                else f"Выразите {kg} кг {g} г в граммах. В ответ укажите одно число."
+            )
         else:
             t = random.randint(1, 4)
             kg = random.choice([0, 50, 100, 250, 500]) if difficulty == 1 else random.randint(0, 900)
             total = t * 1000 + kg
-            desc = f"Выразите {t} т {kg} кг в килограммах. В ответ укажите одно число."
+            desc = (
+                f"Выразите {t} т в килограммах. В ответ укажите одно число."
+                if kg == 0
+                else f"Выразите {t} т {kg} кг в килограммах. В ответ укажите одно число."
+            )
         return {"title": title, "description": desc, "correct_answer": str(total), "points": points}
 
     # --- Перевод площади: м² в см²; дм² в см²; а в м²; га в м² ---
@@ -3365,8 +3620,18 @@ def generate_territory_quantities_task(difficulty: int) -> Dict[str, Any]:
         m1 = random.randint(0, 59)
         h2 = random.randint(0, 3)
         m2 = random.randint(0, 59)
+        if h1 == 0 and m1 == 0:
+            m1 = 15
+        if h2 == 0 and m2 == 0:
+            m2 = 20
         total = (h1 * 60 + m1) + (h2 * 60 + m2)
-        desc = f"Найдите сумму: {h1} ч {m1} мин + {h2} ч {m2} мин. Ответ дайте в минутах (одно число)."
+        def _hm(h, m):
+            if h and m:
+                return f"{h} ч {m} мин"
+            if h:
+                return f"{h} ч"
+            return f"{m} мин"
+        desc = f"Найдите сумму: {_hm(h1, m1)} + {_hm(h2, m2)}. Ответ дайте в минутах (одно число)."
         return {"title": title, "description": desc, "correct_answer": str(total), "points": points}
 
     # --- Сложение длин: A м B см + C м D см, ответ в см ---
@@ -3375,8 +3640,18 @@ def generate_territory_quantities_task(difficulty: int) -> Dict[str, Any]:
         a_cm = random.randint(0, 99)
         b_m = random.randint(0, 5)
         b_cm = random.randint(0, 99)
+        if a_m == 0 and a_cm == 0:
+            a_cm = 15
+        if b_m == 0 and b_cm == 0:
+            b_cm = 20
         total = (a_m * 100 + a_cm) + (b_m * 100 + b_cm)
-        desc = f"Найдите сумму: {a_m} м {a_cm} см + {b_m} м {b_cm} см. Ответ дайте в сантиметрах (одно число)."
+        def _mlen(metr, cm):
+            if metr and cm:
+                return f"{metr} м {cm} см"
+            if metr:
+                return f"{metr} м"
+            return f"{cm} см"
+        desc = f"Найдите сумму: {_mlen(a_m, a_cm)} + {_mlen(b_m, b_cm)}. Ответ дайте в сантиметрах (одно число)."
         return {"title": title, "description": desc, "correct_answer": str(total), "points": points}
 
     # --- Сложение весов: A кг B г + C г или A кг B г + D кг E г, ответ в г ---
@@ -3386,7 +3661,18 @@ def generate_territory_quantities_task(difficulty: int) -> Dict[str, Any]:
         kg2 = random.randint(0, 3)
         g2 = random.choice([0, 100, 200, 250, 500])
         total = (kg1 * 1000 + g1) + (kg2 * 1000 + g2)
-        desc = f"Найдите сумму: {kg1} кг {g1} г + {kg2} кг {g2} г. Ответ дайте в граммах (одно число)."
+        def _mass(kg, grams):
+            if kg and grams:
+                return f"{kg} кг {grams} г"
+            if kg:
+                return f"{kg} кг"
+            return f"{grams} г"
+        if kg1 == 0 and g1 == 0:
+            g1 = 100
+        if kg2 == 0 and g2 == 0:
+            g2 = 200
+        total = (kg1 * 1000 + g1) + (kg2 * 1000 + g2)
+        desc = f"Найдите сумму: {_mass(kg1, g1)} + {_mass(kg2, g2)}. Ответ дайте в граммах (одно число)."
         return {"title": title, "description": desc, "correct_answer": str(total), "points": points}
 
     # --- Действие с делением: (A ч B мин) : k + C ч D мин, ответ в минутах ---
@@ -3401,10 +3687,16 @@ def generate_territory_quantities_task(difficulty: int) -> Dict[str, Any]:
             m2 = random.randint(0, 59)
             part2 = h2 * 60 + m2
             result = (total_min1 // div) + part2
-            if result <= 0 or result > 600:
+            if total_min1 <= 0 or part2 <= 0 or result <= 0 or result > 600:
                 continue
-            part1_str = f"{h1} ч {m1} мин" if m1 else f"{h1} ч"
-            part2_str = f"{h2} ч {m2} мин" if m2 else f"{h2} ч"
+            def _hm_div(h, m):
+                if h and m:
+                    return f"{h} ч {m} мин"
+                if h:
+                    return f"{h} ч"
+                return f"{m} мин"
+            part1_str = _hm_div(h1, m1)
+            part2_str = _hm_div(h2, m2)
             desc = f"Найдите значение: ({part1_str}) : {div} + {part2_str}. Ответ дайте в минутах (одно число)."
             return {"title": title, "description": desc, "correct_answer": str(result), "points": points}
         # fallback
@@ -3435,9 +3727,13 @@ def generate_territory_quantities_task(difficulty: int) -> Dict[str, Any]:
 
     # fallback: простая конвертация времени
     h = random.randint(1, 5)
-    m = random.randint(0, 59)
+    m = random.choice([0, 15, 30, 45])
     total = h * 60 + m
-    desc = f"Выразите {h} ч {m} мин в минутах. В ответ укажите одно число."
+    desc = (
+        f"Выразите {h} ч в минутах. В ответ укажите одно число."
+        if m == 0
+        else f"Выразите {h} ч {m} мин в минутах. В ответ укажите одно число."
+    )
     return {"title": title, "description": desc, "correct_answer": str(total), "points": points}
 
 
@@ -3511,10 +3807,10 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
             ans = N * p // 100
             templates.append({
                 "desc": random.choice([
-                    f"В классе {N} учеников. {p}% из них участвовали в олимпиаде. Сколько учеников участвовали? В ответ укажите одно число.",
-                    f"В корзине {N} яблок. {p}% из них зелёные. Сколько зелёных яблок? В ответ укажите одно число.",
-                    f"Цена товара {N} рублей. Скидка {p}%. Сколько рублей скидка? В ответ укажите одно число.",
-                    f"На счёт положили {N} рублей. Начислили {p}% годовых. Сколько рублей составят проценты за год? В ответ укажите одно число.",
+                    f"В классе {N} {_ru_count_word(N, 'ученик', 'ученика', 'учеников')}. {p}% из них участвовали в олимпиаде. Сколько учеников участвовали? В ответ укажите одно число.",
+                    f"В корзине {N} {_ru_count_word(N, 'яблоко', 'яблока', 'яблок')}. {p}% из них зелёные. Сколько зелёных яблок? В ответ укажите одно число.",
+                    f"Цена товара {N} {_ru_count_word(N, 'рубль', 'рубля', 'рублей')}. Скидка {p}%. Сколько рублей скидка? В ответ укажите одно число.",
+                    f"На счёт положили {N} {_ru_count_word(N, 'рубль', 'рубля', 'рублей')}. Начислили {p}% годовых. Сколько рублей составят проценты за год? В ответ укажите одно число.",
                     f"Турист прошёл {N} км. {p}% пути он шёл по лесу. Сколько километров он прошёл по лесу? В ответ укажите одно число.",
                 ]),
                 "ans": str(ans),
@@ -3523,8 +3819,8 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
             if final_price > 0:
                 templates.append({
                     "desc": random.choice([
-                        f"Телефон стоит {N} рублей. На него сделали скидку {p}%. Сколько рублей будет стоить телефон после скидки? В ответ укажите одно число.",
-                        f"Товар стоит {N} рублей. Скидка {p}%. Сколько рублей покупатель заплатит за товар после скидки? В ответ укажите одно число.",
+                        f"Телефон стоит {N} {_ru_count_word(N, 'рубль', 'рубля', 'рублей')}. На него сделали скидку {p}%. Сколько рублей будет стоить телефон после скидки? В ответ укажите одно число.",
+                        f"Товар стоит {N} {_ru_count_word(N, 'рубль', 'рубля', 'рублей')}. Скидка {p}%. Сколько рублей покупатель заплатит за товар после скидки? В ответ укажите одно число.",
                     ]),
                     "ans": str(final_price),
                 })
@@ -3537,8 +3833,8 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
             R = whole * p // 100
             templates.append({
                 "desc": random.choice([
-                    f"{R} учеников — это {p}% класса. Сколько всего учеников в классе? В ответ укажите одно число.",
-                    f"{p}% от некоторой суммы равны {R} рублям. Найдите эту сумму. В ответ укажите одно число.",
+                    f"{R} {_ru_count_word(R, 'ученик', 'ученика', 'учеников')} — это {p}% класса. Сколько всего учеников в классе? В ответ укажите одно число.",
+                    f"{p}% от некоторой суммы равны {R} {_ru_count_word(R, 'рублю', 'рублям', 'рублям')}. Найдите эту сумму. В ответ укажите одно число.",
                     f"{R} — это {p}% некоторой величины. Найдите эту величину. В ответ укажите одно число.",
                 ]),
                 "ans": str(whole),
@@ -3552,7 +3848,7 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
             templates.append({
                 "desc": random.choice([
                     f"В магазине было {N} кг яблок. Продали {p}% от этого количества. Сколько килограммов яблок осталось? В ответ укажите одно число.",
-                    f"Было {N} страниц. Прочитали {p}%. Сколько страниц осталось прочитать? В ответ укажите одно число.",
+                    f"Было {N} {_ru_count_word(N, 'страница', 'страницы', 'страниц')}. Прочитали {p}%. Сколько страниц осталось прочитать? В ответ укажите одно число.",
                     f"На складе было {N} т продукции. Продали {p}%. Сколько тонн продукции осталось продать? В ответ укажите одно число.",
                 ]),
                 "ans": str(rest),
@@ -3602,7 +3898,7 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
         # Уменьшили, затем увеличили
         step_down = 100 // gcd(p, 100)
         candidates2 = []
-        for N in range(step_down, 201, step_down):
+        for N in range(max(40, step_down), 201, step_down):
             first = N * (100 - p) // 100
             if first <= 0 or first * (100 + q) % 100 != 0:
                 continue
@@ -3650,50 +3946,19 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
                 continue
             templates_l3.append({
                 "desc": (
-                    f"Товар стоил {base} рублей. Сначала его цену снизили на {p}%, затем ещё раз снизили на {q}%. "
+                    f"Товар стоил {base} {_ru_count_word(base, 'рубль', 'рубля', 'рублей')}. Сначала его цену снизили на {p}%, затем ещё раз снизили на {q}%. "
                     f"Сколько рублей стал стоить товар? В ответ укажите одно число."
                 ),
                 "ans": str(after2),
             })
             templates_l3.append({
                 "desc": (
-                    f"Товар сначала подешевел на {p}%, затем ещё на {q}% и стал стоить {after2} рублей. "
+                    f"Товар сначала подешевел на {p}%, затем ещё на {q}% и стал стоить {after2} {_ru_count_word(after2, 'рубль', 'рубля', 'рублей')}. "
                     f"Сколько рублей стоил товар изначально? В ответ укажите одно число."
                 ),
                 "ans": str(base),
             })
             break
-
-    for _ in range(4):
-        p = random.choice(PERCENT_VALUES_L3)
-        allowed_N = [n for n in _ns_for_percent(p, 40, 200) if n * p // 100 >= 1]
-        if not allowed_N:
-            continue
-        N = random.choice(allowed_N)
-        ans = N * p // 100
-        templates_l3.append({
-            "desc": f"Найдите {p}% от числа {N}. В ответ укажите одно число.",
-            "ans": str(ans),
-        })
-        templates_l3.append({
-            "desc": f"Сколько процентов составляет {ans} от {N}? В ответ укажите только число.",
-            "ans": str(p),
-        })
-
-    for _ in range(3):
-        p = random.choice(PERCENT_VALUES_L3)
-        allowed_N = _ns_for_percent(p, 40, 200)
-        if not allowed_N:
-            continue
-        N = random.choice(allowed_N)
-        new_val = N * (100 + p) // 100
-        templates_l3.append({
-            "desc": (
-                f"Число {N} увеличили на {p}%. На сколько процентов получившееся число больше исходного? "
-                f"В ответ укажите одно число (процент)."
-            ),
-            "ans": str(p),
-        })
 
     if not templates_l3:
         templates_l3 = [{"desc": "Найдите 25% от 80. В ответ укажите одно число.", "ans": "20"}]
@@ -3764,7 +4029,7 @@ def _frac_to_decimal_str(f: Fraction, max_places: int = 4) -> str:
     digits = []
     den = f.denominator
     while rem != 0:
-        if len(digits) > max_places:
+        if len(digits) >= max_places:
             raise ValueError("too many decimal places")
         rem *= 10
         digits.append(str(rem // den))
@@ -3823,7 +4088,7 @@ def generate_decimal_fraction_conversion(difficulty: int) -> Dict[str, Any]:
                 num = max(1, min(num, den - 1)) if den > 1 else 1
                 f = Fraction(num, den)
             else:
-                int_p = random.randint(0, max_int)
+                int_p = random.randint(1 if difficulty >= 3 else 0, max_int)
                 num = random.randint(1, den - 1) if den > 1 else 1
                 f = Fraction(int_p * den + num, den)
             if not _is_finite_decimal(f):
@@ -3834,6 +4099,8 @@ def generate_decimal_fraction_conversion(difficulty: int) -> Dict[str, Any]:
                 continue
             places = len(dec.split(".")[1]) if "." in dec else 0
             if places > (2 if difficulty == 1 else 3):
+                continue
+            if difficulty >= 3 and places < 2:
                 continue
             g = gcd(f.numerator, f.denominator)
             f = Fraction(f.numerator // g, f.denominator // g)
@@ -3854,7 +4121,7 @@ def generate_decimal_fraction_conversion(difficulty: int) -> Dict[str, Any]:
     for _ in range(40):
         dens = _finite_denominators(max_den)
         den = random.choice(dens)
-        int_p = random.randint(0, max_int)
+        int_p = random.randint(1 if difficulty >= 3 else 0, max_int)
         num = random.randint(1, den - 1) if den > 1 else 1
         f = Fraction(int_p * den + num, den)
         if not _is_finite_decimal(f):
@@ -3863,7 +4130,10 @@ def generate_decimal_fraction_conversion(difficulty: int) -> Dict[str, Any]:
             dec = _frac_to_decimal_str(f, max_places=3 if difficulty >= 2 else 2)
         except ValueError:
             continue
-        if "." in dec and len(dec.split(".")[1]) > (2 if difficulty == 1 else 3):
+        places = len(dec.split(".")[1]) if "." in dec else 0
+        if places > (2 if difficulty == 1 else 3):
+            continue
+        if difficulty >= 3 and places < 2:
             continue
         ip, rn, rd = _to_mixed_irreducible(f.numerator, f.denominator)
         if rn == 0:
@@ -3883,18 +4153,20 @@ def generate_decimal_fraction_conversion(difficulty: int) -> Dict[str, Any]:
             "display_kind": "decimal",
             "int_part_zero": (ip == 0),
         }
+    fallback_dec = "4.75" if difficulty >= 3 else ("1.25" if difficulty == 2 else "0.5")
+    fallback_ans = "4|3|4" if difficulty >= 3 else ("1|1|4" if difficulty == 2 else "0|1|2")
     return {
         "title": title,
         "description": (
-            f"Переведите десятичную дробь {_format_decimal_html('0.5')} в обыкновенную. "
-            f"Укажите целую часть, числитель и знаменатель."
+            f"Переведите десятичную дробь {_format_decimal_html(fallback_dec)} в обыкновенную (смешанную) несократимую дробь. "
+            f"В ответе укажите целую часть, числитель и знаменатель."
         ),
-        "correct_answer": "0|1|2",
+        "correct_answer": fallback_ans,
         "points": points,
         "answer_type": "mixed_fraction",
-        "display_frac": _format_decimal_html("0.5"),
+        "display_frac": _format_decimal_html(fallback_dec),
         "display_kind": "decimal",
-        "int_part_zero": True,
+        "int_part_zero": difficulty == 1,
     }
 
 
@@ -3909,8 +4181,12 @@ def generate_decimal_add_sub(difficulty: int) -> Dict[str, Any]:
 
     def rnd_dec(places: int, lo: float = 0.1, hi: float = 99.0) -> Fraction:
         scale = 10 ** places
-        a = random.randint(max(1, int(lo * scale)), int(hi * scale))
-        return Fraction(a, scale)
+        lo_i = max(1, int(lo * scale))
+        hi_i = int(hi * scale)
+        choices = [n for n in range(lo_i, hi_i + 1) if n % scale != 0]
+        if not choices:
+            choices = [lo_i]
+        return Fraction(random.choice(choices), scale)
 
     def dec_h(f: Fraction) -> str:
         return _format_decimal_html(_frac_to_decimal_str(f))
@@ -3930,8 +4206,12 @@ def generate_decimal_add_sub(difficulty: int) -> Dict[str, Any]:
                 else:
                     if a < b:
                         a, b = b, a
+                    if a == b:
+                        continue
                     expr_html = f"{dec_h(a)} {_op_html('-')} {dec_h(b)}"
                     res = a - b
+                    if res <= 0:
+                        continue
             elif difficulty == 2:
                 kind = random.choice(["dec_dec", "dec_frac", "frac_dec"])
                 if kind == "dec_dec":
@@ -3943,8 +4223,12 @@ def generate_decimal_add_sub(difficulty: int) -> Dict[str, Any]:
                     else:
                         if a < b:
                             a, b = b, a
+                        if a == b:
+                            continue
                         expr_html = f"{dec_h(a)} {_op_html('-')} {dec_h(b)}"
                         res = a - b
+                        if res <= 0:
+                            continue
                 else:
                     a = rnd_dec(random.randint(1, 3), 0.1, 20)
                     fr = _random_finite_fraction(20, allow_improper=False)
@@ -3976,7 +4260,7 @@ def generate_decimal_add_sub(difficulty: int) -> Dict[str, Any]:
                     k = random.randint(2, 5)
                     expr_html = f"{dec_h(a)} {_op_html('×')} {k} {_op_html('-')} {frac_h(b)}"
                     res = a * k - b
-                if res < 0:
+                if res <= 0:
                     continue
             if not _is_finite_decimal(res):
                 continue
@@ -4015,7 +4299,10 @@ def generate_decimal_mul_div(difficulty: int) -> Dict[str, Any]:
 
     def rnd_dec(places: int, lo: int, hi: int) -> Fraction:
         scale = 10 ** places
-        return Fraction(random.randint(lo, hi), scale)
+        choices = [n for n in range(lo, hi + 1) if n % scale != 0]
+        if not choices:
+            choices = [lo]
+        return Fraction(random.choice(choices), scale)
 
     def dec_h(f: Fraction) -> str:
         return _format_decimal_html(_frac_to_decimal_str(f))
@@ -4051,6 +4338,8 @@ def generate_decimal_mul_div(difficulty: int) -> Dict[str, Any]:
                 else:
                     n = random.choice([2, 4, 5, 8])
                     a = Fraction(random.randint(2, 40) * n, 10)
+                    if a.denominator == 1:
+                        continue
                     expr_html = f"{dec_h(a)} {_op_html('÷')} {n}"
                     res = a / n
             elif difficulty == 2:
@@ -4080,12 +4369,16 @@ def generate_decimal_mul_div(difficulty: int) -> Dict[str, Any]:
                 c = rnd_dec(1, 2, 10)
                 fr = _random_finite_fraction(8, allow_improper=False)
                 if kind == "chain":
+                    if b == c:
+                        continue
                     expr_html = (
                         f"<span class=\"task-multi-frac-group\">({dec_h(a)} {_op_html('×')} {dec_h(b)})</span> "
                         f"{_op_html('÷')} {dec_h(c)}"
                     )
                     res = (a * b) / c
                 elif kind == "mixed":
+                    if a == b:
+                        continue
                     expr_html = f"{frac_h(fr)} {_op_html('×')} {dec_h(a)} {_op_html('÷')} {dec_h(b)}"
                     res = fr * a / b
                 else:
@@ -4096,6 +4389,8 @@ def generate_decimal_mul_div(difficulty: int) -> Dict[str, Any]:
                     expr_html = f"{dec_h(a)} {_op_html('÷')} {dec_h(b)} {_op_html('+')} {dec_h(c)}"
                     res = res_div + c
             if res <= 0 or not _is_finite_decimal(res):
+                continue
+            if "," not in expr_html and "frac" not in expr_html:
                 continue
             ans = _frac_to_decimal_str(res, max_places=3)
             return {
@@ -4189,48 +4484,36 @@ def generate_decimal_word_tasks(difficulty: int) -> Dict[str, Any]:
                         f"На сколько первое больше второго? В ответ укажите одно число."
                     )
             else:
-                if random.choice([True, False]):
-                    p = random.choice([Fraction(1, 4), Fraction(1, 5), Fraction(3, 10), Fraction(2, 5)])
-                    q = random.choice([Fraction(1, 5), Fraction(3, 10), Fraction(1, 4), Fraction(2, 5)])
-                    found = None
-                    for N in range(20, 201, 4):
-                        sold1 = Fraction(N) * p
-                        rest = Fraction(N) - sold1
-                        sold2 = rest * q
-                        left = rest - sold2
-                        if left <= 0:
-                            continue
-                        ok = True
-                        for x in (sold1, sold2, left):
-                            if not _is_finite_decimal(x):
-                                ok = False
-                                break
-                            s = _frac_to_decimal_str(x, 2)
-                            if "." in s and len(s.split(".")[1]) > 1:
-                                ok = False
-                                break
-                        if ok:
-                            found = (N, left)
+                p = random.choice([Fraction(1, 4), Fraction(1, 5), Fraction(3, 10), Fraction(2, 5)])
+                q = random.choice([Fraction(1, 5), Fraction(3, 10), Fraction(1, 4), Fraction(2, 5)])
+                found = []
+                for N in range(40, 201, 4):
+                    sold1 = Fraction(N) * p
+                    rest = Fraction(N) - sold1
+                    sold2 = rest * q
+                    left = rest - sold2
+                    if left <= 0:
+                        continue
+                    ok = True
+                    for x in (sold1, sold2, left):
+                        if not _is_finite_decimal(x):
+                            ok = False
                             break
-                    if not found:
-                        continue
-                    N, left = found
-                    ans_f = left
-                    desc = (
-                        f"В корзине {N} кг яблок. Продали {d(p)} всех яблок, "
-                        f"а затем {d(q)} остатка. Сколько килограммов яблок осталось? "
-                        f"В ответ укажите одно число."
-                    )
-                else:
-                    p2 = random.choice([Fraction(1, 10), Fraction(1, 5), Fraction(1, 4), Fraction(3, 10)])
-                    base = random.choice(list(range(40, 201, 10)))
-                    ans_f = Fraction(base) * (1 + p2)
-                    if not _is_finite_decimal(ans_f):
-                        continue
-                    desc = (
-                        f"Число {base} увеличили на {d(p2)} его величины. "
-                        f"Какое число получилось? В ответ укажите одно число."
-                    )
+                        s = _frac_to_decimal_str(x, 2)
+                        if "." in s and len(s.split(".")[1]) > 1:
+                            ok = False
+                            break
+                    if ok:
+                        found.append((N, left))
+                if not found:
+                    continue
+                N, left = random.choice(found)
+                ans_f = left
+                desc = (
+                    f"В корзине {N} кг яблок. Продали {d(p)} всех яблок, "
+                    f"а затем {d(q)} остатка. Сколько килограммов яблок осталось? "
+                    f"В ответ укажите одно число."
+                )
 
             if ans_f <= 0 or not _is_finite_decimal(ans_f):
                 continue
@@ -4459,15 +4742,16 @@ def generate_territory_variable_expr_task(difficulty: int) -> Dict[str, Any]:
     VAR_NAMES = ["x", "y", "z", "w"]
 
     if difficulty == 3 and random.random() < 0.35:
-        v1, v2 = random.sample(["a", "b", "x", "y"], 2)
+        v1, v2, v3 = random.sample(["a", "b", "x", "y"], 3)
         val1 = random.randint(2, 9)
         val2 = random.randint(2, 9)
-        ans = val1 * val1 + val2 * val2
-        supers = {"a": "a", "b": "b", "x": "x", "y": "y"}
-        expr = f"{supers[v1]}²+{supers[v2]}²"
+        val3 = random.randint(2, 8)
+        coef = random.randint(2, 5)
+        ans = val1 * val1 + val2 * val2 + coef * val3
+        expr = f"{v1}²+{v2}²+{coef}{v3}"
         desc = (
             f"Найдите значение выражения при заданных значениях переменных.\n\n"
-            f"{expr}\n\nпри {v1}={val1}, {v2}={val2}"
+            f"{expr}\n\nпри {v1}={val1}, {v2}={val2}, {v3}={val3}"
         )
         return {
             "title": title,
@@ -4487,7 +4771,7 @@ def generate_territory_variable_expr_task(difficulty: int) -> Dict[str, Any]:
         coef_min, coef_max = 1, 12
         value_min, value_max = 1, 12
     else:
-        n_vars = random.randint(2, 3)
+        n_vars = 3
         n_terms = random.randint(5, 6)
         coef_min, coef_max = 1, 15
         value_min, value_max = 1, 12
@@ -4543,16 +4827,17 @@ def generate_territory_variable_expr_task(difficulty: int) -> Dict[str, Any]:
         parts = []
         for i, (c, v) in enumerate(ordered_terms):
             var_str = v if v else ""
+            coef_str = "" if v and abs(c) == 1 else str(abs(c))
             if i == 0:
                 if c < 0:
-                    parts.append("-" + str(abs(c)) + var_str)
+                    parts.append("-" + coef_str + var_str)
                 else:
-                    parts.append(str(c) + var_str)
+                    parts.append(coef_str + var_str)
             else:
                 if c >= 0:
-                    parts.append("+" + str(c) + var_str)
+                    parts.append("+" + coef_str + var_str)
                 else:
-                    parts.append("-" + str(abs(c)) + var_str)
+                    parts.append("-" + coef_str + var_str)
         expr = "".join(parts)
         cond = ", ".join(f"{v}={values[v]}" for v in var_names)
         desc = f"Найдите значение выражения при заданных значениях переменных.\n\n{expr}\n\nпри {cond}"
@@ -4574,9 +4859,13 @@ def generate_territory_variable_expr_task(difficulty: int) -> Dict[str, Any]:
             terms.append((random.randint(1, coef_max), random.choice(var_names)))
     values = {v: random.randint(value_min, value_max) for v in var_names}
     total = sum((c * (values[v] if v else 1) for c, v in terms))
-    parts = [str(terms[0][0]) + (terms[0][1] or "")]
+    def _coef_txt(c, v):
+        if v and c == 1:
+            return v
+        return str(c) + (v or "")
+    parts = [_coef_txt(terms[0][0], terms[0][1])]
     for (c, v) in terms[1:]:
-        parts.append("+" + str(c) + (v or ""))
+        parts.append("+" + _coef_txt(c, v))
     expr = "".join(parts)
     cond = ", ".join(f"{v}={values[v]}" for v in var_names)
     desc = f"Найдите значение выражения при заданных значениях переменных.\n\n{expr}\n\nпри {cond}"
@@ -4641,6 +4930,8 @@ def generate_territory_multi_frac_task(difficulty: int) -> Dict[str, Any]:
                     ops[0] = "+"
 
         operands_frac = [_mixed_to_fraction(i, n, d) for i, n, d in operands_mixed]
+        if len(set(operands_frac)) < len(operands_frac):
+            continue
         try:
             result, within_limit = _eval_chain_check_max_digits(
                 operands_frac, ops, max_num_den=MAX_FRAC_NUM_DEN
@@ -4659,8 +4950,6 @@ def generate_territory_multi_frac_task(difficulty: int) -> Dict[str, Any]:
         correct_answer = f"{int_part}|{rem_num}|{rem_den}"
 
         expr_html = _build_multi_frac_expr_html(operands_mixed, ops)
-        if random.random() < 0.3:
-            expr_html = f'<span class="task-multi-frac-group">({expr_html})</span>'
 
         return {
             "title": title,
@@ -4676,14 +4965,21 @@ def generate_territory_multi_frac_task(difficulty: int) -> Dict[str, Any]:
             "_meta": {"difficulty": difficulty, "n_ops": n_ops},
         }
 
-    # Fallback: простое сложение двух дробей
-    i1, n1, d1 = one_mixed() if difficulty >= 1 else (1, 1, 2)
-    i2, n2, d2 = one_mixed() if difficulty >= 1 else (0, 1, 3)
-    v1 = _mixed_to_fraction(i1, n1, d1)
-    v2 = _mixed_to_fraction(i2, n2, d2)
-    result = v1 + v2
+    # Fallback: несколько действий, чтобы уровень не проседал до одной суммы
+    fallback_ops = ["+", "-", "+"] if difficulty == 1 else (["+", "*", "-"] if difficulty == 2 else ["*", ":", "+", "-"])
+    operands_mixed = [one_mixed() for _ in range(len(fallback_ops) + 1)]
+    operands_frac = [_mixed_to_fraction(i, n, d) for i, n, d in operands_mixed]
+    try:
+        result, _within = _eval_chain_check_max_digits(operands_frac, fallback_ops, max_num_den=MAX_FRAC_NUM_DEN)
+    except ZeroDivisionError:
+        result = Fraction(0)
+    if result <= 0:
+        operands_mixed = [(1, 1, 2), (2, 1, 3), (1, 1, 4), (0, 1, 5)]
+        fallback_ops = ["+", "-", "+"]
+        operands_frac = [_mixed_to_fraction(i, n, d) for i, n, d in operands_mixed]
+        result, _within = _eval_chain_check_max_digits(operands_frac, fallback_ops, max_num_den=MAX_FRAC_NUM_DEN)
     int_part, rem_num, rem_den = _to_mixed_irreducible(result.numerator, result.denominator)
-    expr_html = _build_multi_frac_expr_html([(i1, n1, d1), (i2, n2, d2)], ["+"])
+    expr_html = _build_multi_frac_expr_html(operands_mixed, fallback_ops)
     return {
         "title": title,
         "description": instruction,
