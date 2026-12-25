@@ -336,12 +336,41 @@ def _format_power_territory(base_display: str, exp: int) -> Tuple[str, str]:
     return f"{base_display}{to_superscript(exp)}", f"({base_display})**{exp}"
 
 
+_EXPR_PREC = {"+": 1, "-": 1, "*": 2, "/": 2, "pow": 3}
+
+
+def _render_arith_node(node, mul_sym: str = "×", parent_prec: int = 0, is_right: bool = False, parent_op: str = "") -> str:
+    """Печатает выражение со скобками только там, где без них меняется порядок действий."""
+    kind = node[0]
+    if kind == "num":
+        return str(node[1])
+    if kind == "pow":
+        base_node, exp = node[1], node[2]
+        base = _render_arith_node(base_node, mul_sym, 3, False, "pow")
+        if base_node[0] != "num":
+            base = f"({base})"
+        return f"{base}{to_superscript(exp)}"
+    op, left, right = node[1], node[2], node[3]
+    prec = _EXPR_PREC[op]
+    left_s = _render_arith_node(left, mul_sym, prec, False, op)
+    right_s = _render_arith_node(right, mul_sym, prec, True, op)
+    sym = {"+": "+", "-": "-", "*": mul_sym, "/": ":"}[op]
+    text = f"{left_s}{sym}{right_s}"
+    need_paren = prec < parent_prec or (
+        is_right and prec == parent_prec and parent_op in ("-", "/")
+    )
+    if need_paren and parent_prec > 0:
+        return f"({text})"
+    return text
+
+
 # Сложность для генератора «Вычисления»: (ops_min, ops_max) по уровню игрока
-# Единая шкала для всех генераторов: 1 — одно действие, 2 — 2–3 действия, 3 — 4–7 действий
+# Числа и результат держатся в пределах письменного счёта без калькулятора.
+# Сложность поднята примерно на 20% относительно прежней шкалы.
 TERRITORY_COMPUTATIONS_OPS = {
-    1: (1, 1),   # одно действие (например 5+3, 20:4)
-    2: (2, 3),   # 2–3 действия
-    3: (4, 7),   # 4–7 действий
+    1: (2, 2),   # два действия
+    2: (3, 4),   # 3–4 действия
+    3: (4, 6),   # 4–6 действий
 }
 
 
@@ -384,6 +413,52 @@ def _safe_eval_int(expr: str) -> int:
     tree = ast.parse(expr, mode="eval")
     return _eval(tree)
 
+
+def _expr_peak_abs(expr: str) -> int:
+    """Наибольшее по модулю промежуточное значение при вычислении выражения."""
+    import ast
+
+    peak = 0
+
+    def _eval(node: ast.AST) -> int:
+        nonlocal peak
+        if isinstance(node, ast.Expression):
+            return _eval(node.body)
+        if isinstance(node, ast.Constant) and isinstance(node.value, int):
+            peak = max(peak, abs(node.value))
+            return node.value
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+            v = _eval(node.operand)
+            value = +v if isinstance(node.op, ast.UAdd) else -v
+            peak = max(peak, abs(value))
+            return value
+        if isinstance(node, ast.BinOp):
+            left = _eval(node.left)
+            right = _eval(node.right)
+            if isinstance(node.op, ast.Add):
+                value = left + right
+            elif isinstance(node.op, ast.Sub):
+                value = left - right
+            elif isinstance(node.op, ast.Mult):
+                value = left * right
+            elif isinstance(node.op, ast.Div):
+                if right == 0 or left % right != 0:
+                    raise ValueError("Non-integer division")
+                value = left // right
+            elif isinstance(node.op, ast.Pow):
+                if right < 0 or right > 5:
+                    raise ValueError("Bad exponent")
+                value = left ** right
+            else:
+                raise ValueError("Unsupported expression")
+            peak = max(peak, abs(value))
+            return value
+        raise ValueError("Unsupported expression")
+
+    tree = ast.parse(expr, mode="eval")
+    _eval(tree)
+    return peak
+
 # Параметры сложности: (ops_min, ops_max, num_min, num_max, power_chance, paren_chance)
 # Единая шкала: 1 — одно действие, 2 — 2–3 действия, 3 — 4–7 действий; результат — натуральное число
 _EXPRESSION_DIFFICULTY = {
@@ -399,27 +474,24 @@ def generate_expression_task(difficulty: int = 2) -> Dict[str, Any]:
     params = _EXPRESSION_DIFFICULTY.get(difficulty, _EXPRESSION_DIFFICULTY[2])
     ops_min, ops_max, num_min, num_max, power_chance, paren_chance = params
 
-    def _maybe_paren(s: str) -> str:
-        return f"({s})" if random.random() < paren_chance else s
-
     # Собираем выражение "снизу-вверх", одновременно считая значение (только целые).
     max_attempts = 300
     for _ in range(max_attempts):
         ops_count = random.randint(ops_min, ops_max)
-        # Начальные атомы
-        atoms_display = [str(random.randint(num_min, num_max)) for _ in range(ops_count + 1)]
-        atoms_eval = atoms_display[:]
-
-        # Иногда превращаем часть атомов в степени
-        for i in range(len(atoms_display)):
+        atoms = [random.randint(num_min, num_max) for _ in range(ops_count + 1)]
+        nodes = []
+        evals = []
+        for value in atoms:
             if random.random() < power_chance:
                 exp = random.choice([2, 3])
-                disp, ev = _format_power(_maybe_paren(atoms_display[i]), exp)
-                atoms_display[i] = disp
-                atoms_eval[i] = ev
+                nodes.append(("pow", ("num", value), exp))
+                evals.append(f"({value})**{exp}")
+            else:
+                nodes.append(("num", value))
+                evals.append(str(value))
 
-        display = atoms_display[0]
-        ev = atoms_eval[0]
+        node = nodes[0]
+        ev = evals[0]
 
         # Важно: деление делаем только "точное", чтобы ответ был целым.
         for i in range(ops_count):
@@ -430,36 +502,19 @@ def generate_expression_task(difficulty: int = 2) -> Dict[str, Any]:
                 k=1,
             )[0]
 
-            next_disp = atoms_display[i + 1]
-            next_ev = atoms_eval[i + 1]
+            next_node = nodes[i + 1]
+            next_ev = evals[i + 1]
 
             if op == "pow_wrap":
-                # Оборачиваем текущую часть в степень
                 exp = random.choice([2, 3])
-                disp, ev2 = _format_power(_maybe_paren(display), exp)
-                # Корректно: пересобираем как (ev)**exp
-                display = disp
+                node = ("pow", node, exp)
                 ev = f"({ev})**{exp}"
                 continue
 
-            # Вставляем скобки для повышения сложности
-            left_disp = _maybe_paren(display)
-            right_disp = _maybe_paren(next_disp)
-            left_ev = f"({ev})"
-            right_ev = f"({next_ev})"
+            node = ("op", op, node, next_node)
+            ev = f"({ev}){'*' if op == '*' else ('/' if op == '/' else op)}({next_ev})"
 
-            if op == "+":
-                display = f"{left_disp}+{right_disp}"
-                ev = f"{left_ev}+{right_ev}"
-            elif op == "-":
-                display = f"{left_disp}-{right_disp}"
-                ev = f"{left_ev}-{right_ev}"
-            elif op == "*":
-                display = f"{left_disp}·{right_disp}"
-                ev = f"{left_ev}*{right_ev}"
-            else:  # "/"
-                display = f"{left_disp}:{right_disp}"
-                ev = f"{left_ev}/{right_ev}"
+        display = _render_arith_node(node, mul_sym="·")
 
         # Проверяем, что значение — натуральное и "разумного" размера
         try:
@@ -494,29 +549,26 @@ def generate_territory_computations(difficulty: int) -> Dict[str, Any]:
     """Генератор «Вычисления» для битвы за территорию.
     Выражения с +, -, *, :, скобками и степенью (степень в верхнем индексе).
     Степень считается за одно действие. Все действия дают натуральное число.
-    difficulty 1: 1 действие; 2: 2–3 действия; 3: 4–7 действий.
+    difficulty 1: 2 действия; 2: 3–4 действия; 3: 4–6 действий.
+    Результат и промежуточные числа остаются в пределах письменного счёта.
+    Скобки ставятся только когда без них меняется порядок действий.
     """
     params = TERRITORY_COMPUTATIONS_OPS.get(difficulty, TERRITORY_COMPUTATIONS_OPS[2])
     ops_min, ops_max = params
-    num_min, num_max = 2, 25
-    # Первый уровень — без скобок; на 2–3 уровнях скобки есть
-    paren_chance = 0.0 if difficulty == 1 else (0.35 + (difficulty - 2) * 0.15)
-    # Степень только со 2-го уровня сложности (основание ≤ 6 / ≤ 8, показатель 2 или 3)
-    power_weight = 0 if difficulty == 1 else (8 + (difficulty - 2) * 4)  # 0 / 8 / 12
-    power_base_max = 0 if difficulty == 1 else (6 if difficulty == 2 else 8)
-
-    def _maybe_paren(s: str) -> str:
-        return f"({s})" if random.random() < paren_chance else s
+    num_min, num_max = (2, 14) if difficulty == 1 else ((2, 18) if difficulty == 2 else (2, 14))
+    result_cap = 200 if difficulty == 1 else (360 if difficulty == 2 else 600)
+    # Степень только со 2-го уровня сложности (основание ≤ 5, показатель 2 или 3)
+    power_weight = 0 if difficulty == 1 else (6 + (difficulty - 2) * 2)
+    power_base_max = 0 if difficulty == 1 else 5
 
     max_attempts = 400
     for _ in range(max_attempts):
         ops_count = random.randint(ops_min, ops_max)
         # Все действия — только в цикле ниже (каждое +, -, *, :, степень = 1 действие)
-        atoms_display = [str(random.randint(num_min, num_max)) for _ in range(ops_count + 1)]
-        atoms_eval = list(atoms_display)
+        atoms = [random.randint(num_min, num_max) for _ in range(ops_count + 1)]
 
-        display = atoms_display[0]
-        ev = atoms_eval[0]
+        node = ("num", atoms[0])
+        ev = str(atoms[0])
 
         for i in range(ops_count):
             op = random.choices(
@@ -525,8 +577,9 @@ def generate_territory_computations(difficulty: int) -> Dict[str, Any]:
                 k=1,
             )[0]
 
-            next_disp = atoms_display[i + 1]
-            next_ev = atoms_eval[i + 1]
+            next_val = atoms[i + 1]
+            next_node = ("num", next_val)
+            next_ev = str(next_val)
 
             if op == "pow_wrap":
                 try:
@@ -537,35 +590,23 @@ def generate_territory_computations(difficulty: int) -> Dict[str, Any]:
                     op = random.choice(["+", "-", "*", "/"])
                 else:
                     exp = random.choice([2, 3])
-                    disp, _ = _format_power_territory(_maybe_paren(display), exp)
-                    display = disp
+                    node = ("pow", node, exp)
                     ev = f"({ev})**{exp}"
                     continue
 
-            left_disp = _maybe_paren(display)
-            right_disp = _maybe_paren(next_disp)
-            left_ev = f"({ev})"
-            right_ev = f"({next_ev})"
+            node = ("op", op, node, next_node)
+            ev = f"({ev}){'*' if op == '*' else ('/' if op == '/' else op)}({next_ev})"
 
-            if op == "+":
-                display = f"{left_disp}+{right_disp}"
-                ev = f"{left_ev}+{right_ev}"
-            elif op == "-":
-                display = f"{left_disp}-{right_disp}"
-                ev = f"{left_ev}-{right_ev}"
-            elif op == "*":
-                display = f"{left_disp}×{right_disp}"
-                ev = f"{left_ev}*{right_ev}"
-            else:
-                display = f"{left_disp}:{right_disp}"
-                ev = f"{left_ev}/{right_ev}"
+        display = _render_arith_node(node, mul_sym="×")
 
         try:
             result = _safe_eval_int(ev)
         except Exception:
             continue
 
-        if result <= 0 or result > 1_000_000:
+        if result <= 0 or result > result_cap:
+            continue
+        if _expr_peak_abs(ev) > (220 if difficulty == 1 else (420 if difficulty == 2 else 720)):
             continue
 
         description = f"Найдите значение выражения: {display} = ? В ответ укажите одно число."
@@ -578,8 +619,15 @@ def generate_territory_computations(difficulty: int) -> Dict[str, Any]:
             "points": points,
         }
 
-    # фоллбек — упрощённое задание
-    return generate_territory_computations(min(difficulty, 2))
+    # фоллбек — короткое задание с маленькими числами
+    a = random.randint(2, 9)
+    b = random.randint(2, 9)
+    return {
+        "title": "Вычисления",
+        "description": f"Найдите значение выражения: {a}+{b} = ? В ответ укажите одно число.",
+        "correct_answer": str(a + b),
+        "points": 12,
+    }
 
 
 def generate_equation_task(difficulty: int = 3) -> Dict[str, Any]:
@@ -593,7 +641,7 @@ def generate_equation_task(difficulty: int = 3) -> Dict[str, Any]:
         if difficulty == 1:
             x = random.randint(2, 20)
         elif difficulty == 2:
-            x = random.randint(2, 50)
+            x = random.randint(2, 20)
         else:
             x = random.randint(2, 20)
 
@@ -681,10 +729,16 @@ def generate_equation_task(difficulty: int = 3) -> Dict[str, Any]:
             else:  # L2_xpb
                 # (x + a) : b = c  →  x = c*b - a
                 b = random.randint(2, 10)
-                c = random.randint(2, min(40, (x + 50) // b))
-                a = random.randint(0, min(50, c * b - x))
+                c_hi = min(40, (x + 20) // b)
+                if c_hi < 2:
+                    continue
+                c = random.randint(2, c_hi)
+                room = c * b - x
+                if room < 0:
+                    continue
+                a = random.randint(0, min(20, room))
                 x = c * b - a
-                if x < 1 or x > 50:
+                if x < 1 or x > 20:
                     continue
                 equation = f"(x+{a}):{b}={c}"
                 points = 18
@@ -906,9 +960,9 @@ def generate_territory_gcd_lcm_task(difficulty: int) -> Dict[str, Any]:
     """
     Генератор заданий «НОД и НОК» для битвы за территорию по уровням сложности.
 
-    Уровень 1: два числа. НОД — числа до 50 (НОД ≠ 1). НОК — числа от 2 до 15.
-    Уровень 2: два числа. НОД — числа от 50 до 100 (НОД ≠ 1). НОК — числа от 10 до 20.
-    Уровень 3: три числа. НОД — числа от 10 до 100 (НОД ≠ 1). НОК — числа от 10 до 40.
+    Уровень 1: два числа. НОД — числа до 40 (НОД ≠ 1). НОК — числа от 2 до 12.
+    Уровень 2: два числа. НОД — числа до 60 (НОД ≠ 1). НОК — числа от 4 до 16.
+    Уровень 3: три числа. НОД — числа до 48 (НОД ≠ 1). НОК — числа от 4 до 18, НОК ≤ 72.
     """
     difficulty = max(1, min(3, difficulty))
     task_kind = random.choice(['gcd', 'lcm'])
@@ -917,15 +971,15 @@ def generate_territory_gcd_lcm_task(difficulty: int) -> Dict[str, Any]:
         # Два числа. НОД: числа до 50, НОД ≠ 1. НОК: числа 2..15
         if task_kind == 'gcd':
             for _ in range(50):
-                g = random.randint(2, 25)
-                max_mult = 50 // g
+                g = random.randint(2, 20)
+                max_mult = 40 // g
                 if max_mult < 2:
                     continue
                 mults = [random.randint(2, max_mult) for _ in range(2)]
                 if gcd(mults[0], mults[1]) != 1:
                     continue
                 a, b = g * mults[0], g * mults[1]
-                if a > 50 or b > 50 or a < 2 or b < 2:
+                if a > 40 or b > 40 or a < 2 or b < 2:
                     continue
                 result = gcd(a, b)
                 desc = f"Найдите НОД({a}, {b}). В ответ укажите только число."
@@ -935,13 +989,15 @@ def generate_territory_gcd_lcm_task(difficulty: int) -> Dict[str, Any]:
                 result = gcd(a, b)
                 desc = f"Найдите НОД({a}, {b}). В ответ укажите только число."
         else:
-            a = random.randint(2, 15)
-            b = random.randint(2, 15)
+            a = random.randint(2, 12)
+            b = random.randint(2, 12)
             if a == b:
-                b = random.randint(2, 15)
+                b = random.randint(2, 12)
                 if a == b:
-                    b = (a % 15) + 2 if a < 14 else 2
+                    b = (a % 12) + 2 if a < 11 else 2
             result = lcm(a, b)
+            if result > 60:
+                a, b, result = 6, 8, 24
             desc = f"Найдите НОК({a}, {b}). В ответ укажите только число."
         title = random.choice(GCD_LCM_TITLES) + f" #{random.randint(1, 1000)}"
         points = 10
@@ -957,9 +1013,9 @@ def generate_territory_gcd_lcm_task(difficulty: int) -> Dict[str, Any]:
         # Два числа. НОД: числа 50..100, НОД ≠ 1. НОК: числа 10..20
         if task_kind == 'gcd':
             for _ in range(50):
-                g = random.randint(2, 50)
-                lo = (50 + g - 1) // g
-                hi = 100 // g
+                g = random.randint(2, 30)
+                lo = (20 + g - 1) // g
+                hi = 60 // g
                 if lo > hi or hi < 2:
                     continue
                 m1 = random.randint(lo, hi)
@@ -967,7 +1023,7 @@ def generate_territory_gcd_lcm_task(difficulty: int) -> Dict[str, Any]:
                 if gcd(m1, m2) != 1:
                     continue
                 a, b = g * m1, g * m2
-                if a < 50 or b < 50 or a > 100 or b > 100:
+                if a < 20 or b < 20 or a > 60 or b > 60:
                     continue
                 result = gcd(a, b)
                 desc = f"Найдите НОД({a}, {b}). В ответ укажите только число."
@@ -977,11 +1033,16 @@ def generate_territory_gcd_lcm_task(difficulty: int) -> Dict[str, Any]:
                 result = gcd(a, b)
                 desc = f"Найдите НОД({a}, {b}). В ответ укажите только число."
         else:
-            a = random.randint(10, 20)
-            b = random.randint(10, 20)
-            if a == b:
-                b = (a % 11) + 10 if a < 20 else 10
-            result = lcm(a, b)
+            for _lcm_try in range(40):
+                a = random.randint(4, 16)
+                b = random.randint(4, 16)
+                if a == b:
+                    b = (a % 13) + 4 if a < 16 else 4
+                result = lcm(a, b)
+                if result <= 96:
+                    break
+            else:
+                a, b, result = 8, 12, 24
             desc = f"Найдите НОК({a}, {b}). В ответ укажите только число."
         title = random.choice(GCD_LCM_TITLES) + f" #{random.randint(1, 1000)}"
         points = 14
@@ -996,9 +1057,9 @@ def generate_territory_gcd_lcm_task(difficulty: int) -> Dict[str, Any]:
     # difficulty == 3: три числа. НОД: 10..100 (НОД ≠ 1). НОК: 10..40
     if task_kind == 'gcd':
         for _ in range(80):
-            g = random.randint(2, 50)
-            lo = max(1, (10 + g - 1) // g)
-            hi = 100 // g
+            g = random.randint(2, 24)
+            lo = max(1, (6 + g - 1) // g)
+            hi = 48 // g
             if lo > hi or hi < 2:
                 continue
             m1 = random.randint(lo, hi)
@@ -1007,20 +1068,26 @@ def generate_territory_gcd_lcm_task(difficulty: int) -> Dict[str, Any]:
             if _gcd3(m1, m2, m3) != 1:
                 continue
             a, b, c = g * m1, g * m2, g * m3
-            if not (10 <= a <= 100 and 10 <= b <= 100 and 10 <= c <= 100):
+            if not (6 <= a <= 48 and 6 <= b <= 48 and 6 <= c <= 48):
                 continue
             result = _gcd3(a, b, c)
             desc = f"Найдите НОД({a}, {b}, {c}). В ответ укажите только число."
             break
         else:
-            a, b, c = 24, 36, 60
+            a, b, c = 12, 18, 24
             result = _gcd3(a, b, c)
             desc = f"Найдите НОД({a}, {b}, {c}). В ответ укажите только число."
     else:
-        a = random.randint(10, 40)
-        b = random.randint(10, 40)
-        c = random.randint(10, 40)
-        result = _lcm3(a, b, c)
+        for _ in range(80):
+            a = random.randint(4, 18)
+            b = random.randint(4, 18)
+            c = random.randint(4, 18)
+            result = _lcm3(a, b, c)
+            if 1 < result <= 72:
+                break
+        else:
+            a, b, c = 6, 8, 12
+            result = _lcm3(a, b, c)
         desc = f"Найдите НОК({a}, {b}, {c}). В ответ укажите только число."
     title = random.choice(GCD_LCM_TITLES) + f" #{random.randint(1, 1000)}"
     points = 18
@@ -1244,31 +1311,24 @@ def generate_fraction_property_task(difficulty: int) -> Dict[str, Any]:
     if task_type == "to_denominator":
         # Приведение дроби к новому знаменателю
         if difficulty == 1:
-            # Исходная: знаменатель однозначный (2–9), новый — двузначный (10–99)
-            b = random.randint(2, 9)
-            # new_den = b * k, двузначный: 10..99, причём new_den > b
-            k_min = max(2, (10 + b - 1) // b)
-            k_max = 99 // b
-            if k_max < k_min:
-                k_max = k_min
-            k = random.randint(k_min, max(k_min, k_max))
+            # Исходный знаменатель 2–8, новый не больше 36
+            b = random.randint(2, 8)
+            k_min = 2
+            k_max = max(2, 36 // b)
+            k = random.randint(k_min, k_max)
             new_den = b * k
         elif difficulty == 2:
-            # Исходная: знаменатель однозначный, новый — трёхзначный (100–999)
+            # Исходный знаменатель 2–9, новый не больше 60
             b = random.randint(2, 9)
-            k_min = max(12, (100 + b - 1) // b)
-            k_max = min(999 // b, 200)
-            k = random.randint(k_min, max(k_min, k_max))
+            k_min = 3
+            k_max = max(3, 60 // b)
+            k = random.randint(k_min, k_max)
             new_den = b * k
         else:
-            # difficulty 3: исходный знаменатель двузначный (10–99), новый — больше исходного (до 999)
-            b = random.randint(10, 99)
-            # Требуем new_den >= 100 и new_den > b
-            k_min = max(2, (100 + b - 1) // b)
-            k_max = 999 // b
-            if k_max < k_min:
-                k_min = 2
-                k_max = max(2, 999 // b)
+            # Исходный знаменатель 6–12, новый не больше 72
+            b = random.randint(6, 12)
+            k_min = 2
+            k_max = max(2, 72 // b)
             k = random.randint(k_min, k_max)
             new_den = b * k
 
@@ -1302,68 +1362,26 @@ def generate_fraction_property_task(difficulty: int) -> Dict[str, Any]:
 
     # Сокращение дроби
     if difficulty == 1:
-        # Двузначные числитель и знаменатель, сокращаемые
-        q = random.randint(2, 25)
+        q = random.randint(3, 12)
         p = random.randint(1, q - 1)
-        attempts = 0
-        while gcd(p, q) != 1 and attempts < 30:
+        while gcd(p, q) != 1:
             p = random.randint(1, q - 1)
-            attempts += 1
-        k = random.randint(2, 9)
-        a = p * k
-        b = q * k
-        if a < 10 or b < 10:
-            a, b = max(10, min(a, b)), max(a, b)
-            if a > 99 or b > 99:
-                b = min(99, max(a, b))
-                a = min(99, min(a, b))
-        while a < 10 or b < 10 or a > 99 or b > 99:
-            q = random.randint(10, 50)
-            p = random.randint(1, q - 1)
-            while gcd(p, q) != 1:
-                p = random.randint(1, q - 1)
-            k = random.randint(2, 5)
-            a = p * k
-            b = q * k
+        k = random.randint(2, 4)
+        a, b = p * k, q * k
     elif difficulty == 2:
-        # Двузначные–трёхзначные
-        q = random.randint(2, 50)
+        q = random.randint(4, 16)
         p = random.randint(1, q - 1)
-        attempts = 0
-        while gcd(p, q) != 1 and attempts < 30:
+        while gcd(p, q) != 1:
             p = random.randint(1, q - 1)
-            attempts += 1
-        k = random.randint(2, 20)
-        a = p * k
-        b = q * k
-        if a < 10:
-            a = p * random.randint(3, 15)
-            b = q * (a // p)
-        if b < 10:
-            b = q * random.randint(2, 15)
-            a = p * (b // q)
-        while a > 999 or b > 999:
-            a = a // 2
-            b = b // 2
+        k = random.randint(2, 6)
+        a, b = p * k, q * k
     else:
-        # difficulty 3: трёхзначные
-        q = random.randint(20, 150)
+        q = random.randint(6, 18)
         p = random.randint(1, q - 1)
-        attempts = 0
-        while gcd(p, q) != 1 and attempts < 50:
+        while gcd(p, q) != 1:
             p = random.randint(1, q - 1)
-            attempts += 1
-        k = random.randint(2, 8)
-        a = p * k
-        b = q * k
-        while a < 100 or b < 100 or a > 999 or b > 999:
-            q = random.randint(34, 333)
-            p = random.randint(1, q - 1)
-            while gcd(p, q) != 1:
-                p = random.randint(1, q - 1)
-            k = random.randint(2, 5)
-            a = p * k
-            b = q * k
+        k = random.randint(3, 6)
+        a, b = p * k, q * k
 
     # Ответ — только числитель и знаменатель несократимой дроби p/q
     correct_answer = f"{p}|{q}"
@@ -1394,27 +1412,29 @@ def generate_common_denominator_task(difficulty: int) -> Dict[str, Any]:
     max_attempts = 100
     for _ in range(max_attempts):
         if difficulty == 1:
-            # Взаимно простые знаменатели, 2..20
-            b = random.randint(2, 20)
-            d = random.randint(2, 20)
-            if gcd(b, d) != 1:
+            b = random.randint(2, 10)
+            d = random.randint(2, 10)
+            if b == d or gcd(b, d) != 1:
                 continue
+            lcd_cap = 40
         elif difficulty == 2:
-            # Не взаимно простые, 20..99
-            b = random.randint(20, 99)
-            d = random.randint(20, 99)
-            if gcd(b, d) == 1:
+            b = random.randint(4, 16)
+            d = random.randint(4, 16)
+            if b == d or gcd(b, d) == 1:
                 continue
+            lcd_cap = 48
         else:
-            # Не взаимно простые, 100..1000
-            b = random.randint(100, 1000)
-            d = random.randint(100, 1000)
-            if gcd(b, d) == 1:
+            b = random.randint(6, 18)
+            d = random.randint(6, 18)
+            if b == d or gcd(b, d) == 1:
                 continue
+            lcd_cap = 72
 
         a = random.randint(1, b - 1)
         c = random.randint(1, d - 1)
         common_den = lcm(b, d)
+        if common_den > lcd_cap:
+            continue
         num1 = a * (common_den // b)
         num2 = c * (common_den // d)
         correct_answer = f"{num1}|{common_den}|{num2}|{common_den}"
@@ -1449,14 +1469,14 @@ def generate_proper_improper_fraction_task(difficulty: int) -> Dict[str, Any]:
     points = 12 + difficulty * 4
 
     if difficulty == 1:
-        int_lo, int_hi = 1, 10
-        den_lo, den_hi = 2, 20
+        int_lo, int_hi = 1, 5
+        den_lo, den_hi = 2, 8
     elif difficulty == 2:
-        int_lo, int_hi = 11, 20
-        den_lo, den_hi = 21, 50
+        int_lo, int_hi = 2, 8
+        den_lo, den_hi = 3, 12
     else:
-        int_lo, int_hi = 21, 50
-        den_lo, den_hi = 51, 120
+        int_lo, int_hi = 3, 10
+        den_lo, den_hi = 4, 15
 
     if task_type == "mixed_to_improper":
         # Смешанное число -> неправильная дробь
@@ -1483,11 +1503,11 @@ def generate_proper_improper_fraction_task(difficulty: int) -> Dict[str, Any]:
 
     # improper_to_mixed: неправильная дробь -> смешанное число (num > den, дробь не целое число)
     for _ in range(100):
-        den = random.randint(max(2, den_lo), den_hi - 1 if difficulty == 1 else den_hi)
+        den = random.randint(max(2, den_lo), den_hi)
         if den < 2:
             continue
         num_lo = den + 1
-        num_hi = den_hi if difficulty <= 2 else den + 60
+        num_hi = den * (int_hi + 1)
         num_hi = max(num_hi, num_lo)
         num = random.randint(num_lo, num_hi)
         if num % den == 0:
@@ -1797,55 +1817,65 @@ def generate_mixed_numbers_task(difficulty: int) -> Dict[str, Any]:
     """
     instruction = "Вычислите выражение выше. В ответе укажите несократимую дробь и выделите целую часть, если это возможно."
     points = 12 + difficulty * 4
-    op = random.choice(["add", "sub", "mul", "div"])
 
     if difficulty == 1:
-        den_lo, den_hi = 2, 10
+        den_lo, den_hi = 2, 6
         int_max = 2
     elif difficulty == 2:
-        den_lo, den_hi = 11, 20
-        int_max = 4
+        den_lo, den_hi = 2, 8
+        int_max = 3
     else:
-        den_lo, den_hi = 21, 50
-        int_max = 6
+        den_lo, den_hi = 3, 9
+        int_max = 3
 
-    def one_mixed() -> Tuple[int, int, int]:
+    def one_mixed(max_int: int) -> Tuple[int, int, int]:
         b = random.randint(den_lo, den_hi)
         a = random.randint(1, b - 1)
         g = gcd(a, b)
         while g != 1 and b > 1:
             a = random.randint(1, b - 1)
             g = gcd(a, b)
-        int_p = random.randint(0, int_max)
+        int_p = random.randint(0, max_int)
         return int_p, a, b
 
-    i1, n1, d1 = one_mixed()
-    i2, n2, d2 = one_mixed()
+    op = "add"
+    i1 = n1 = d1 = i2 = n2 = d2 = 1
+    num1 = num2 = 1
+    res_num, res_den = 1, 1
+    for _ in range(80):
+        op = random.choice(["add", "sub", "mul", "div"])
+        # Умножение и деление смешанных чисел держим на маленьких целых частях
+        use_int = 1 if op in ("mul", "div") else int_max
+        i1, n1, d1 = one_mixed(use_int)
+        i2, n2, d2 = one_mixed(use_int)
+        num1 = i1 * d1 + n1
+        num2 = i2 * d2 + n2
+        if op == "add":
+            res_num = num1 * d2 + num2 * d1
+            res_den = d1 * d2
+        elif op == "sub":
+            if num1 * d2 < num2 * d1:
+                num1, num2, d1, d2 = num2, num1, d2, d1
+                i1, n1, i2, n2 = i2, n2, i1, n1
+            res_num = num1 * d2 - num2 * d1
+            res_den = d1 * d2
+        elif op == "mul":
+            res_num = num1 * num2
+            res_den = d1 * d2
+        else:
+            res_num = num1 * d2
+            res_den = d1 * num2
+        if res_den <= 0 or res_num <= 0:
+            continue
+        if max(res_num, res_den, num1, num2) <= 120:
+            break
+    else:
+        op = "add"
+        i1, n1, d1 = 1, 1, 2
+        i2, n2, d2 = 2, 1, 3
+        num1, num2 = 3, 7
+        res_num, res_den = 3 * 3 + 7 * 2, 6
 
-    # Неправильные дроби: num = int*den + num_proper
-    num1 = i1 * d1 + n1
-    num2 = i2 * d2 + n2
-
-    if op == "add":
-        res_num = num1 * d2 + num2 * d1
-        res_den = d1 * d2
-    elif op == "sub":
-        if num1 * d2 < num2 * d1:
-            num1, num2, d1, d2 = num2, num1, d2, d1
-            i1, n1, i2, n2 = i2, n2, i1, n1
-        res_num = num1 * d2 - num2 * d1
-        res_den = d1 * d2
-    elif op == "mul":
-        res_num = num1 * num2
-        res_den = d1 * d2
-    else:  # div
-        res_num = num1 * d2
-        res_den = d1 * num2
-        if res_den <= 0:
-            res_den = 1
-
-    if res_den <= 0:
-        res_den = 1
     int_part, rem_num, rem_den = _to_mixed_irreducible(res_num, res_den)
     correct_answer = f"{int_part}|{rem_num}|{rem_den}"
 
@@ -1883,9 +1913,10 @@ def generate_part_of_whole_word_task(difficulty: Optional[int] = None) -> Dict[s
     title = random.choice(PART_OF_WHOLE_TITLES) + f" #{random.randint(1, 1000)}"
 
     if variant == "simple_part":
-        den_max = 6 if difficulty == 1 else 10
+        den_max = 6 if difficulty == 1 else 8
         n, d = _rand_coprime_fraction(2, den_max)
-        total = _pick_multiple(d, 12 if difficulty == 1 else 60, 3000)
+        total_hi = 48 if difficulty == 1 else (96 if difficulty == 2 else 144)
+        total = _pick_multiple(d, 12 if difficulty == 1 else 24, total_hi)
         part = total * n // d
         unit = random.choice(["кг", "л", "шт.", "руб."])
         obj = random.choice(["яблок", "конфет", "сока", "денег"])
@@ -1897,8 +1928,8 @@ def generate_part_of_whole_word_task(difficulty: Optional[int] = None) -> Dict[s
         return {"title": title, "description": description, "correct_answer": str(part), "points": points * 2, "_meta": {"variant": variant, "n": n, "d": d, "total": total, "ans": part}}
 
     if variant == "remaining_after_part":
-        n, d = _rand_coprime_fraction(2, 10)
-        total = _pick_multiple(d, 60, 3000)
+        n, d = _rand_coprime_fraction(2, 8)
+        total = _pick_multiple(d, 24, 96)
         remaining = total * (d - n) // d
         unit = random.choice(["кг", "л", "шт.", "руб."])
         obj = random.choice(["овощей", "фруктов", "воды", "карандашей"])
@@ -1912,18 +1943,18 @@ def generate_part_of_whole_word_task(difficulty: Optional[int] = None) -> Dict[s
 
     if variant == "price_change":
         # Цена снизилась на n1/d1 от исходной, затем выросла на n2/d2 от новой
-        n1, d1 = _rand_coprime_fraction(2, 10)
-        n2, d2 = _rand_coprime_fraction(2, 10)
+        n1, d1 = _rand_coprime_fraction(2, 6)
+        n2, d2 = _rand_coprime_fraction(2, 6)
         # Чтобы всё было целым: price кратна d1, а после снижения кратна d2
-        base = _pick_multiple(d1, 500, 30000)
+        base = _pick_multiple(d1, 40, 180)
         after_down = base * (d1 - n1) // d1
         # подгоняем base, чтобы after_down делился на d2
         attempts = 0
-        while after_down % d2 != 0 and attempts < 200:
+        while after_down % d2 != 0 and attempts < 80 and base <= 180:
             base += d1
             after_down = base * (d1 - n1) // d1
             attempts += 1
-        if after_down % d2 != 0:
+        if after_down % d2 != 0 or base > 180:
             return generate_part_of_whole_word_task(difficulty=difficulty)
         after_up = after_down + (after_down * n2 // d2)
         description = (
@@ -1935,11 +1966,13 @@ def generate_part_of_whole_word_task(difficulty: Optional[int] = None) -> Dict[s
         return {"title": title, "description": description, "correct_answer": str(after_up), "points": points * 2, "_meta": {"variant": variant, "n1": n1, "d1": d1, "n2": n2, "d2": d2, "base": base, "ans": after_up}}
 
     if variant == "remove_from_fraction":
-        total = random.randint(60, 180)
-        n, d = _rand_coprime_fraction(2, 10)
-        total = _pick_multiple(d, max(60, total), 240)
+        total = random.randint(24, 72)
+        n, d = _rand_coprime_fraction(2, 8)
+        total = _pick_multiple(d, max(24, total), 96)
         red = total * n // d
-        removed = random.randint(1, min(20, red - 1))
+        if red < 2:
+            return generate_part_of_whole_word_task(difficulty=difficulty)
+        removed = random.randint(1, min(8, red - 1))
         remaining = red - removed
         description = (
             f"В коробке {total} карандашей, {n}/{d} — красные. Убрали {removed} красных. "
@@ -1949,7 +1982,7 @@ def generate_part_of_whole_word_task(difficulty: Optional[int] = None) -> Dict[s
         return {"title": title, "description": description, "correct_answer": str(remaining), "points": points * 2, "_meta": {"variant": variant, "total": total, "n": n, "d": d, "removed": removed, "ans": remaining}}
 
     if variant == "rectangle":
-        width = _pick_multiple(7, 14, 350)  # чтобы дроби 4/7, 3/7 и т.п. давали целое
+        width = _pick_multiple(7, 14, 42)  # чтобы дроби 4/7, 3/7 и т.п. давали целое
         n, d = random.choice([(4, 7), (5, 7), (3, 7), (2, 7)])
         length = width * n // d
         perim = 2 * (width + length)
@@ -1964,8 +1997,8 @@ def generate_part_of_whole_word_task(difficulty: Optional[int] = None) -> Dict[s
         n1, d1 = random.choice([(2, 5), (1, 3), (3, 5)])
         n2, d2 = random.choice([(1, 3), (1, 4), (2, 5)])
         for _ in range(80):
-            total = random.randint(60, 300)
-            total = _pick_multiple(d1, max(60, total), 360)
+            total = random.randint(30, 90)
+            total = _pick_multiple(d1, max(30, total), 120)
             after_first = total * (d1 - n1) // d1
             if after_first <= 0 or after_first % d2 != 0:
                 continue
@@ -2003,8 +2036,8 @@ def generate_whole_from_part_word_task(difficulty: Optional[int] = None) -> Dict
     title = random.choice(WHOLE_FROM_PART_TITLES) + f" #{random.randint(1, 1000)}"
 
     if variant == "classic_part":
-        n, d = _rand_coprime_fraction(2, 12)
-        total = _pick_multiple(d, 80, 5000)
+        n, d = _rand_coprime_fraction(2, 8)
+        total = _pick_multiple(d, 24, 120)
         part = total * n // d
         obj = random.choice(["яблок", "книг", "рублей", "карандашей"])
         action = random.choice(["продали", "потратили", "использовали", "убрали"])
@@ -2017,8 +2050,8 @@ def generate_whole_from_part_word_task(difficulty: Optional[int] = None) -> Dict
         return {"title": title, "description": description, "correct_answer": str(total), "points": points * 2, "_meta": {"variant": variant, "n": n, "d": d, "total": total, "part": part, "ans": total}}
 
     if variant == "classic_remaining":
-        n, d = _rand_coprime_fraction(2, 12)
-        total = _pick_multiple(d, 80, 5000)
+        n, d = _rand_coprime_fraction(2, 8)
+        total = _pick_multiple(d, 24, 120)
         rem_num = d - n
         rem_den = d
         g = gcd(rem_num, rem_den)
@@ -2038,11 +2071,11 @@ def generate_whole_from_part_word_task(difficulty: Optional[int] = None) -> Dict
     mul = random.randint(2, 9)
     n, d = _rand_coprime_fraction(2, 10)
     # подбираем x, чтобы res был целым и "приятным"
-    x = random.randint(10, 200)
+    x = random.randint(4, 24)
     value = x * mul
     if (value * n) % d != 0:
         # корректируем x кратностью d
-        x = _pick_multiple(d, 10, 300)
+        x = _pick_multiple(d, 4, 36)
         value = x * mul
     res = value * n // d
     description = (
@@ -2206,8 +2239,13 @@ def generate_territory_fraction_word_task(difficulty: int) -> Dict[str, Any]:
     }
 
 
-def generate_motion_task(motion_type: str) -> Dict:
-    """Генерирует задачу на движение. Все входные данные и ответ — натуральные числа."""
+def generate_motion_task(motion_type: str, difficulty: int = 2) -> Dict:
+    """Генерирует задачу на движение. Все входные данные и ответ — натуральные числа.
+    Скорости и расстояния подобраны так, чтобы задачу можно было решить на листе.
+    """
+    difficulty = max(1, min(3, int(difficulty or 2)))
+    speed_hi = 12 if difficulty == 1 else (20 if difficulty == 2 else 30)
+    time_hi = 4 if difficulty == 1 else 6
     title = random.choice(MOTION_TITLES) + f" #{random.randint(1, 1000)}"
 
     def _pick_multiple(k: int, min_val: int, max_val: int) -> int:
@@ -2231,12 +2269,12 @@ def generate_motion_task(motion_type: str) -> Dict:
 
     # Встречное движение
     if motion_type == "meet":
-        v1 = random.randint(20, 90)
-        v2 = random.randint(20, 90)
+        v1 = random.randint(4, speed_hi)
+        v2 = random.randint(4, speed_hi)
         variant = random.random()
         if variant < 0.45:
             # Найти расстояние
-            t = random.randint(1, 6)
+            t = random.randint(1, time_hi)
             s = (v1 + v2) * t
             description = (
                 f"Из двух пунктов навстречу друг другу одновременно выехали два автомобиля. "
@@ -2248,7 +2286,7 @@ def generate_motion_task(motion_type: str) -> Dict:
         elif variant < 0.8:
             # Найти время встречи
             sum_v = v1 + v2
-            s = _pick_multiple(sum_v, 80, 1200)
+            s = _pick_multiple(sum_v, sum_v, sum_v * time_hi)
             t = s // sum_v
             description = (
                 f"Расстояние между двумя пунктами {s} км. "
@@ -2258,7 +2296,7 @@ def generate_motion_task(motion_type: str) -> Dict:
             correct_answer = str(t)
         else:
             # Найти скорость второго по расстоянию/времени/скорости первого
-            t = random.randint(2, 8)
+            t = random.randint(2, time_hi)
             sum_v = v1 + v2
             s = sum_v * t
             description = (
@@ -2271,11 +2309,11 @@ def generate_motion_task(motion_type: str) -> Dict:
 
     # В противоположных направлениях (разъезжаются)
     elif motion_type == "opposite":
-        v1 = random.randint(10, 80)
-        v2 = random.randint(10, 80)
+        v1 = random.randint(3, speed_hi)
+        v2 = random.randint(3, speed_hi)
         variant = random.random()
         if variant < 0.55:
-            t = random.randint(1, 6)
+            t = random.randint(1, time_hi)
             dist = (v1 + v2) * t
             description = (
                 f"Из пункта A одновременно в противоположных направлениях выехали два велосипедиста. "
@@ -2285,7 +2323,7 @@ def generate_motion_task(motion_type: str) -> Dict:
             correct_answer = str(dist)
         elif variant < 0.85:
             sum_v = v1 + v2
-            dist = _pick_multiple(sum_v, 40, 800)
+            dist = _pick_multiple(sum_v, sum_v, sum_v * time_hi)
             t = dist // sum_v
             description = (
                 f"Из пункта A в противоположных направлениях выехали два велосипедиста со скоростями "
@@ -2295,7 +2333,7 @@ def generate_motion_task(motion_type: str) -> Dict:
             correct_answer = str(t)
         else:
             # Найти скорость одного по расстоянию/времени/скорости другого
-            t = random.randint(2, 7)
+            t = random.randint(2, time_hi)
             dist = (v1 + v2) * t
             description = (
                 f"Из пункта A одновременно в противоположных направлениях выехали два велосипедиста. "
@@ -2310,19 +2348,19 @@ def generate_motion_task(motion_type: str) -> Dict:
         # Подбираем так, чтобы время догонялки было целым
         attempts = 0
         while True:
-            v_slow = random.randint(6, 24)   # пеший/велосипедист
-            v_fast = random.randint(v_slow + 6, v_slow + 60)
-            delay = random.randint(1, 6)
+            v_slow = random.randint(4, max(6, speed_hi // 2))
+            v_fast = random.randint(v_slow + 2, v_slow + max(6, speed_hi // 2))
+            delay = random.randint(1, 3)
             head_start = v_slow * delay
             rel = v_fast - v_slow
             if rel > 0 and head_start % rel == 0:
                 t = head_start // rel
-                if t > 0:
+                if 1 <= t <= 8:
                     break
             attempts += 1
             if attempts > 200:
                 # запасной простой вариант
-                v_slow, v_fast, delay = 12, 36, 2
+                v_slow, v_fast, delay = 6, 10, 2
                 head_start = v_slow * delay
                 rel = v_fast - v_slow
                 t = head_start // rel
@@ -2358,9 +2396,9 @@ def generate_motion_task(motion_type: str) -> Dict:
 
     # По течению
     elif motion_type == "downstream":
-        u = random.randint(1, 10)  # скорость течения
-        v = random.randint(u + 5, u + 40)  # скорость лодки в стоячей воде
-        t = random.randint(1, 6)
+        u = random.randint(1, 4)  # скорость течения
+        v = random.randint(u + 3, u + 12)  # скорость лодки в стоячей воде
+        t = random.randint(1, time_hi)
         v_down = v + u
         s = v_down * t
 
@@ -2386,9 +2424,9 @@ def generate_motion_task(motion_type: str) -> Dict:
 
     # Против течения
     elif motion_type == "upstream":
-        u = random.randint(1, 10)
-        v = random.randint(u + 6, u + 45)  # v > u обязательно
-        t = random.randint(1, 6)
+        u = random.randint(1, 4)
+        v = random.randint(u + 4, u + 14)  # v > u обязательно
+        t = random.randint(1, time_hi)
         v_up = v - u
         s = v_up * t
 
@@ -2413,11 +2451,11 @@ def generate_motion_task(motion_type: str) -> Dict:
 
     else:
         # неизвестный тип
-        return generate_motion_task(random.choice(["meet", "opposite", "catchup", "downstream", "upstream"]))
+        return generate_motion_task(random.choice(["meet", "opposite", "catchup", "downstream", "upstream"]), difficulty)
 
     # Гарантия натуральности ответа
     if not correct_answer.isdigit() or int(correct_answer) <= 0:
-        return generate_motion_task(motion_type)
+        return generate_motion_task(motion_type, difficulty)
 
     points *= 2
     return {
@@ -2443,7 +2481,7 @@ def generate_territory_motion_task(difficulty: int) -> Dict[str, Any]:
         motion_type = random.choice(["meet", "opposite", "catchup"])
     else:
         motion_type = random.choice(["meet", "opposite", "catchup", "downstream", "upstream"])
-    task = generate_motion_task(motion_type)
+    task = generate_motion_task(motion_type, difficulty)
     return {
         "title": "Задачи на движение",
         "description": task["description"],
@@ -2549,7 +2587,7 @@ def generate_two_unknowns_word_task(difficulty: Optional[int] = None) -> Dict[st
     if variant == "ratio_fraction":
         # Меньшее составляет 2/3 большего, известна сумма
         n, d = 2, 3
-        y = random.randint(5, 45) * 3  # большее
+        y = random.randint(4, 16) * 3  # большее
         x = (y * n) // d  # меньшее
         t = x + y
         ask_big = random.random() >= 0.25
@@ -2598,9 +2636,8 @@ def generate_two_unknowns_word_task(difficulty: Optional[int] = None) -> Dict[st
         item_big, item_small = random.choice(ctx["items"])
 
         # Подбираем x,y так, чтобы (T ± D) были целыми и >0
-        y_max = 50 if difficulty == 3 else 250
-        y = random.randint(5, min(y_max, 120 if difficulty == 3 else 250))
-        d = random.randint(10, min(60 if difficulty == 3 else 220, y + 40))
+        y = random.randint(6, 40)
+        d = random.randint(4, min(24, y + 10))
         x = y + d
         t = x + y
 
@@ -2669,8 +2706,8 @@ def generate_two_unknowns_word_task(difficulty: Optional[int] = None) -> Dict[st
 
     # 2) Задачи на части: в k раз больше, известна сумма
     if variant == "ratio_sum":
-        k = random.randint(2, 3 if difficulty == 1 else 7)
-        small_max = 50 // (k + 1) if difficulty == 1 else 60
+        k = random.randint(2, 3 if difficulty == 1 else 5)
+        small_max = 50 // (k + 1) if difficulty == 1 else 20
         small = random.randint(3, max(3, small_max))
         big = k * small
         total = big + small
@@ -2705,13 +2742,13 @@ def generate_two_unknowns_word_task(difficulty: Optional[int] = None) -> Dict[st
         }
 
     # 3) Задачи на части: в k раз больше, известна разность
-    k = random.randint(2, 5 if difficulty == 2 else 7)
-    small_max = 100 // (k - 1) if difficulty == 2 else 70
-    small = random.randint(3, max(3, min(small_max, 70)))
+    k = random.randint(2, 5)
+    small_max = 20 if difficulty == 2 else 16
+    small = random.randint(3, max(3, small_max))
     big = k * small
     diff = big - small
-    if difficulty == 2 and big > 100:
-        small = random.randint(3, max(3, 100 // k))
+    if big > 60:
+        small = random.randint(3, max(3, 60 // k))
         big = k * small
         diff = big - small
 
@@ -2832,12 +2869,12 @@ def generate_joint_work_task(difficulty: int) -> Dict[str, Any]:
         unit_key = ctx["unit"]
         unit_word = {"day": "дней", "hour": "ч", "min": "мин"}[unit_key]
         for _ in range(60):
-            T = random.randint(2, 12)
-            t1 = random.randint(T + 1, T + 24)
+            T = random.randint(2, 8)
+            t1 = random.randint(T + 1, T + 12)
             if (t1 - T) <= 0 or (t1 * T) % (t1 - T) != 0:
                 continue
             t2 = (t1 * T) // (t1 - T)
-            if t2 <= 0 or t2 > 60:
+            if t2 <= 0 or t2 > 24:
                 continue
             time_word_t = _time_unit_word(T, unit_key)
             time_word_1 = _time_unit_word(t1, unit_key)
@@ -2879,14 +2916,14 @@ def generate_joint_work_task(difficulty: int) -> Dict[str, Any]:
         if ask_part:
             # Любые целые t1, t2; часть = 1/t1 + 1/t2 = (t1+t2)/(t1*t2)
             if difficulty == 1:
-                t1 = random.randint(2, 12)
-                t2 = random.randint(2, 12)
+                t1 = random.randint(2, 8)
+                t2 = random.randint(2, 8)
             elif difficulty == 2:
-                t1 = random.randint(3, 20)
-                t2 = random.randint(3, 20)
+                t1 = random.randint(3, 12)
+                t2 = random.randint(3, 12)
             else:
-                t1 = random.randint(4, 30)
-                t2 = random.randint(4, 30)
+                t1 = random.randint(3, 12)
+                t2 = random.randint(4, 15)
             sum_rates_num = t1 + t2
             sum_rates_den = t1 * t2
             g = gcd(sum_rates_num, sum_rates_den)
@@ -2905,14 +2942,14 @@ def generate_joint_work_task(difficulty: int) -> Dict[str, Any]:
         else:
             # Подбираем t1, t2 так, чтобы T = t1*t2/(t1+t2) было целым: T задаём, A = t1, B = A*T/(A-T)
             for _ in range(50):
-                T = random.randint(2, 12) if difficulty == 1 else random.randint(2, 20)
-                A = random.randint(T + 1, 3 * T + 10)
+                T = random.randint(2, 8) if difficulty == 1 else random.randint(2, 12)
+                A = random.randint(T + 1, min(24, 2 * T + 6))
                 if (A - T) <= 0:
                     continue
                 if (A * T) % (A - T) != 0:
                     continue
                 B = (A * T) // (A - T)
-                if B <= 0 or B == A:
+                if B <= 0 or B == A or B > 24:
                     continue
                 t1, t2 = A, B
                 break
@@ -2931,17 +2968,26 @@ def generate_joint_work_task(difficulty: int) -> Dict[str, Any]:
     else:
         # 3 workers
         if ask_part:
-            if difficulty == 1:
-                times = [random.randint(2, 8) for _ in range(3)]
+            for _part_try in range(40):
+                if difficulty == 1:
+                    times = [random.randint(2, 6) for _ in range(3)]
+                else:
+                    times = [random.randint(2, 8) for _ in range(3)]
+                t1, t2, t3 = times
+                num_rate = t2 * t3 + t1 * t3 + t1 * t2
+                den_rate = t1 * t2 * t3
+                g = gcd(num_rate, den_rate)
+                num = num_rate // g
+                den = den_rate // g
+                if den <= 60:
+                    break
             else:
-                times = [random.randint(2, 15) for _ in range(3)]
-            # rate = 1/t1 + 1/t2 + 1/t3 = (t2*t3 + t1*t3 + t1*t2) / (t1*t2*t3)
-            t1, t2, t3 = times
-            num_rate = t2 * t3 + t1 * t3 + t1 * t2
-            den_rate = t1 * t2 * t3
-            g = gcd(num_rate, den_rate)
-            num = num_rate // g
-            den = den_rate // g
+                t1, t2, t3 = 4, 6, 12
+                num_rate = t2 * t3 + t1 * t3 + t1 * t2
+                den_rate = t1 * t2 * t3
+                g = gcd(num_rate, den_rate)
+                num = num_rate // g
+                den = den_rate // g
             one_unit = "час" if unit_key == "hour" else "минуту"
             correct_answer = f"{num}/{den}"
             desc = (
@@ -2969,9 +3015,9 @@ def generate_joint_work_task(difficulty: int) -> Dict[str, Any]:
                 if difficulty == 1 and predefined_triples:
                     t1, t2, t3 = random.choice(predefined_triples[:4])
                 else:
-                    t1 = random.randint(2, 12)
-                    t2 = random.randint(2, 12)
-                    t3 = random.randint(2, 12)
+                    t1 = random.randint(2, 8)
+                    t2 = random.randint(2, 8)
+                    t3 = random.randint(2, 8)
                 s = t1 * t2 + t1 * t3 + t2 * t3
                 if s == 0:
                     continue
@@ -3033,26 +3079,28 @@ def generate_territory_geometry_task(difficulty: int) -> Dict[str, Any]:
 
     points = 10 + difficulty * 4
     title = random.choice(GEOMETRY_TITLES) + f" #{random.randint(1, 1000)}"
+    side_hi = 10 if difficulty == 1 else (14 if difficulty == 2 else 18)
+    square_hi = 8 if difficulty == 1 else 12
 
     # --- Периметр: прямые задачи ---
     if task_kind == "perimeter_direct":
         shape = random.choice(["square", "rectangle", "triangle"])
         if shape == "square":
-            a = random.randint(2, 30)
+            a = random.randint(2, square_hi)
             P = 4 * a
             desc = f"Сторона квадрата равна {a} см. Найдите его периметр (в см). В ответ укажите одно число."
             return {"title": title, "description": desc, "correct_answer": str(P), "points": points}
         if shape == "rectangle":
-            a = random.randint(2, 25)
-            b = random.randint(2, 25)
+            a = random.randint(2, side_hi)
+            b = random.randint(2, side_hi)
             if a == b:
                 b = a + random.randint(1, 5)
             P = 2 * (a + b)
             desc = f"Стороны прямоугольника равны {a} см и {b} см. Найдите периметр (в см). В ответ укажите одно число."
             return {"title": title, "description": desc, "correct_answer": str(P), "points": points}
         # triangle
-        a = random.randint(3, 20)
-        b = random.randint(3, 20)
+        a = random.randint(3, side_hi)
+        b = random.randint(3, side_hi)
         c = random.randint(max(abs(a - b), 1) + 1, a + b - 1)
         P = a + b + c
         desc = f"Стороны треугольника равны {a} см, {b} см и {c} см. Найдите периметр (в см). В ответ укажите одно число."
@@ -3060,26 +3108,30 @@ def generate_territory_geometry_task(difficulty: int) -> Dict[str, Any]:
 
     # --- Площадь: прямые ---
     if task_kind == "area_rect_direct":
-        a = random.randint(2, 25)
-        b = random.randint(2, 25)
+        a = random.randint(2, side_hi)
+        b = random.randint(2, side_hi)
         S = a * b
         desc = f"Стороны прямоугольника равны {a} см и {b} см. Найдите площадь (в см²). В ответ укажите одно число."
         return {"title": title, "description": desc, "correct_answer": str(S), "points": points}
     if task_kind == "area_square_direct":
-        a = random.randint(2, 30)
+        a = random.randint(2, square_hi)
         S = a * a
         desc = f"Сторона квадрата равна {a} см. Найдите площадь (в см²). В ответ укажите одно число."
         return {"title": title, "description": desc, "correct_answer": str(S), "points": points}
     if task_kind == "area_triangle_direct":
-        leg1 = random.randint(2, 20)
-        leg2 = random.randint(2, 20)
+        leg1 = random.randint(2, side_hi)
+        leg2 = random.randint(2, side_hi)
+        if (leg1 * leg2) % 2:
+            leg2 += 1
         S = (leg1 * leg2) // 2
         desc = f"Катеты прямоугольного треугольника равны {leg1} см и {leg2} см. Найдите площадь (в см²). В ответ укажите одно число."
         return {"title": title, "description": desc, "correct_answer": str(S), "points": points}
 
     if task_kind == "area_triangle_bh_direct":
-        base = random.randint(4, 24)
-        height = random.randint(2, 16)
+        base = random.randint(4, side_hi)
+        height = random.randint(2, side_hi)
+        if (base * height) % 2:
+            height += 1
         S = (base * height) // 2
         desc = (
             f"Основание треугольника равно {base} см, высота — {height} см. "
@@ -3088,8 +3140,10 @@ def generate_territory_geometry_task(difficulty: int) -> Dict[str, Any]:
         return {"title": title, "description": desc, "correct_answer": str(S), "points": points}
 
     if task_kind == "area_triangle_bh_inverse":
-        base = random.randint(4, 20)
-        height = random.randint(2, 16)
+        base = random.randint(4, side_hi)
+        height = random.randint(2, side_hi)
+        if (base * height) % 2:
+            height += 1
         S = (base * height) // 2
         ask = random.choice(["base", "height"])
         if ask == "base":
@@ -3107,8 +3161,8 @@ def generate_territory_geometry_task(difficulty: int) -> Dict[str, Any]:
         return {"title": title, "description": desc, "correct_answer": str(ans), "points": points}
 
     if task_kind == "rect_area_side_perimeter":
-        side = random.randint(4, 15)
-        other = random.randint(4, 18)
+        side = random.randint(4, side_hi)
+        other = random.randint(4, side_hi)
         if side == other:
             other += random.randint(1, 4)
         S = side * other
@@ -3123,13 +3177,13 @@ def generate_territory_geometry_task(difficulty: int) -> Dict[str, Any]:
     if task_kind == "perimeter_inverse":
         variant = random.choice(["square_side", "rectangle_side"])
         if variant == "square_side":
-            a = random.randint(3, 40)
+            a = random.randint(3, square_hi)
             P = 4 * a
             desc = f"Периметр квадрата равен {P} см. Найдите длину его стороны (в см). В ответ укажите одно число."
             return {"title": title, "description": desc, "correct_answer": str(a), "points": points}
         # rectangle: дана одна сторона и P
-        a = random.randint(2, 20)
-        b = random.randint(2, 20)
+        a = random.randint(2, side_hi)
+        b = random.randint(2, side_hi)
         if a == b:
             b = a + random.randint(1, 8)
         P = 2 * (a + b)
@@ -3139,13 +3193,13 @@ def generate_territory_geometry_task(difficulty: int) -> Dict[str, Any]:
     if task_kind == "area_inverse":
         variant = random.choice(["square_side", "rect_side"])
         if variant == "square_side":
-            a = random.randint(2, 25)
+            a = random.randint(2, square_hi)
             S = a * a
             desc = f"Площадь квадрата равна {S} см². Найдите длину стороны (в см). В ответ укажите одно число."
             return {"title": title, "description": desc, "correct_answer": str(a), "points": points}
         # rect: S и одна сторона
-        a = random.randint(2, 20)
-        b = random.randint(2, 20)
+        a = random.randint(2, side_hi)
+        b = random.randint(2, side_hi)
         S = a * b
         desc = f"Площадь прямоугольника равна {S} см², одна из сторон равна {a} см. Найдите другую сторону (в см). В ответ укажите одно число."
         return {"title": title, "description": desc, "correct_answer": str(b), "points": points}
@@ -3158,7 +3212,7 @@ def generate_territory_geometry_task(difficulty: int) -> Dict[str, Any]:
         if sub == "rect_length_width_ratio":
             # Длина в k раз больше ширины, периметр P. Найти длину или ширину или площадь.
             k = random.randint(2, 5)
-            w = random.randint(3, 15)
+            w = random.randint(3, 10)
             length = k * w
             P = 2 * (length + w)
             ask = random.choice(["width", "length", "area"])
@@ -3174,23 +3228,23 @@ def generate_territory_geometry_task(difficulty: int) -> Dict[str, Any]:
             return {"title": title, "description": desc, "correct_answer": str(ans), "points": points}
         if sub == "rect_perimeter_one_side":
             # Периметр P, одна сторона a. Найти другую.
-            a = random.randint(2, 25)
-            b = random.randint(2, 25)
+            a = random.randint(2, side_hi)
+            b = random.randint(2, side_hi)
             if a == b:
-                b = a + random.randint(1, 10)
+                b = a + random.randint(1, 6)
             P = 2 * (a + b)
             desc = f"Периметр прямоугольника равен {P} см, одна из сторон равна {a} см. Найдите вторую сторону (в см). В ответ укажите одно число."
             return {"title": title, "description": desc, "correct_answer": str(b), "points": points}
         if sub == "square_perimeter_then_area":
             # Периметр квадрата P. Найти площадь.
-            a = random.randint(3, 30)
+            a = random.randint(3, square_hi)
             P = 4 * a
             S = a * a
             desc = f"Периметр квадрата равен {P} см. Найдите его площадь (в см²). В ответ укажите одно число."
             return {"title": title, "description": desc, "correct_answer": str(S), "points": points}
         if sub == "rect_area_width_half":
             # Площадь S, ширина в 2 раза меньше длины. Найти длину или ширину.
-            w = random.randint(2, 15)
+            w = random.randint(2, 10)
             length = 2 * w
             S = length * w
             ask = random.choice(["width", "length"])
@@ -3202,7 +3256,7 @@ def generate_territory_geometry_task(difficulty: int) -> Dict[str, Any]:
                 ans = length
             return {"title": title, "description": desc, "correct_answer": str(ans), "points": points}
     # fallback
-    a = random.randint(4, 20)
+    a = random.randint(4, square_hi)
     P = 4 * a
     desc = f"Периметр квадрата равен {P} см. Найдите его площадь (в см²). В ответ укажите одно число."
     return {"title": title, "description": desc, "correct_answer": str(a * a), "points": points}
@@ -3251,13 +3305,13 @@ def generate_territory_quantities_task(difficulty: int) -> Dict[str, Any]:
     if task_kind == "convert_length":
         variant = random.choice(["m_cm_to_cm", "km_m_to_m", "dm_cm_to_cm"])
         if variant == "m_cm_to_cm":
-            metr = random.randint(1, 20)
-            cm = random.randint(0, 99)
+            metr = random.randint(1, 12)
+            cm = random.choice([0, 10, 20, 25, 50]) if difficulty == 1 else random.randint(0, 99)
             total = metr * 100 + cm
             desc = f"Выразите {metr} м {cm} см в сантиметрах. В ответ укажите одно число."
         elif variant == "km_m_to_m":
-            km = random.randint(1, 10)
-            metr = random.randint(0, 999)
+            km = random.randint(1, 6)
+            metr = random.choice([0, 50, 100, 200, 500]) if difficulty == 1 else random.randint(0, 900)
             total = km * 1000 + metr
             desc = f"Выразите {km} км {metr} м в метрах. В ответ укажите одно число."
         else:
@@ -3270,34 +3324,37 @@ def generate_territory_quantities_task(difficulty: int) -> Dict[str, Any]:
     # --- Перевод веса: кг и г в г; т и кг в кг ---
     if task_kind == "convert_weight":
         if random.random() < 0.6:
-            kg = random.randint(1, 15)
-            g = random.randint(0, 999)
+            kg = random.randint(1, 8)
+            g = random.choice([0, 50, 100, 200, 250, 500]) if difficulty == 1 else random.randint(0, 900)
             total = kg * 1000 + g
             desc = f"Выразите {kg} кг {g} г в граммах. В ответ укажите одно число."
         else:
-            t = random.randint(1, 5)
-            kg = random.randint(0, 999)
+            t = random.randint(1, 4)
+            kg = random.choice([0, 50, 100, 250, 500]) if difficulty == 1 else random.randint(0, 900)
             total = t * 1000 + kg
             desc = f"Выразите {t} т {kg} кг в килограммах. В ответ укажите одно число."
         return {"title": title, "description": desc, "correct_answer": str(total), "points": points}
 
     # --- Перевод площади: м² в см²; дм² в см²; а в м²; га в м² ---
     if task_kind == "convert_area":
-        variant = random.choice(["m2_to_cm2", "dm2_to_cm2", "a_to_m2", "ha_to_m2"])
+        if difficulty == 1:
+            variant = random.choice(["dm2_to_cm2", "a_to_m2"])
+        else:
+            variant = random.choice(["m2_to_cm2", "dm2_to_cm2", "a_to_m2", "ha_to_m2"])
         if variant == "m2_to_cm2":
-            m2 = random.randint(1, 10)
+            m2 = random.randint(1, 5)
             total = m2 * 10000
             desc = f"Выразите {m2} м² в см². В ответ укажите одно число."
         elif variant == "dm2_to_cm2":
-            dm2 = random.randint(1, 50)
+            dm2 = random.randint(1, 20)
             total = dm2 * 100
             desc = f"Выразите {dm2} дм² в см². В ответ укажите одно число."
         elif variant == "a_to_m2":
-            a = random.randint(1, 20)
+            a = random.randint(1, 12)
             total = a * 100
             desc = f"Выразите {a} а (ар) в м². В ответ укажите одно число."
         else:
-            ha = random.randint(1, 10)
+            ha = random.randint(1, 5)
             total = ha * 10000
             desc = f"Выразите {ha} га в м². В ответ укажите одно число."
         return {"title": title, "description": desc, "correct_answer": str(total), "points": points}
@@ -3324,10 +3381,10 @@ def generate_territory_quantities_task(difficulty: int) -> Dict[str, Any]:
 
     # --- Сложение весов: A кг B г + C г или A кг B г + D кг E г, ответ в г ---
     if task_kind == "ops_weight":
-        kg1 = random.randint(0, 4)
-        g1 = random.randint(0, 999)
-        kg2 = random.randint(0, 4)
-        g2 = random.randint(0, 999)
+        kg1 = random.randint(0, 3)
+        g1 = random.choice([0, 100, 200, 250, 500])
+        kg2 = random.randint(0, 3)
+        g2 = random.choice([0, 100, 200, 250, 500])
         total = (kg1 * 1000 + g1) + (kg2 * 1000 + g2)
         desc = f"Найдите сумму: {kg1} кг {g1} г + {kg2} кг {g2} г. Ответ дайте в граммах (одно число)."
         return {"title": title, "description": desc, "correct_answer": str(total), "points": points}
@@ -3387,6 +3444,7 @@ def generate_territory_quantities_task(difficulty: int) -> Dict[str, Any]:
 # Проценты по уровням (v2.1): все промежуточные и ответы — целые
 PERCENT_VALUES_L1 = [10, 20, 25, 50]
 PERCENT_VALUES_L2 = [10, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90]
+PERCENT_VALUES_L3 = [10, 15, 20, 25, 30, 40, 50]
 PERCENT_VALUES = PERCENT_VALUES_L1  # совместимость
 
 
@@ -3419,7 +3477,7 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
         kind = random.choice(["pct_of_number", "number_by_pct"])
         p = random.choice(PERCENT_VALUES_L1)
         if kind == "pct_of_number":
-            allowed_N = [n for n in _ns_for_percent(p, 10, 200) if n * p // 100 >= 2]
+            allowed_N = [n for n in _ns_for_percent(p, 10, 120) if n * p // 100 >= 2]
             N = random.choice(allowed_N) if allowed_N else 40
             ans = N * p // 100
             desc = random.choice([
@@ -3431,8 +3489,8 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
             return {"title": title, "description": desc, "correct_answer": str(ans), "points": points}
         R = random.randint(2, 50)
         whole = R * 100 // p
-        if whole <= 0 or whole > 200:
-            allowed_N = _ns_for_percent(p, 10, 200)
+        if whole <= 0 or whole > 120:
+            allowed_N = _ns_for_percent(p, 10, 120)
             whole = random.choice(allowed_N) if allowed_N else 100
             R = whole * p // 100
         desc = random.choice([
@@ -3446,7 +3504,7 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
         templates = []
         for _ in range(4):
             p = random.choice(PERCENT_VALUES_L2)
-            allowed_N = [n for n in _ns_for_percent(p, 20, 500) if n * p // 100 >= 1]
+            allowed_N = [n for n in _ns_for_percent(p, 20, 200) if n * p // 100 >= 1]
             if not allowed_N:
                 continue
             N = random.choice(allowed_N)
@@ -3472,7 +3530,7 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
                 })
         for _ in range(2):
             p = random.choice(PERCENT_VALUES_L2)
-            allowed_N = [n for n in _ns_for_percent(p, 20, 500) if 2 <= n * p // 100 <= 200]
+            allowed_N = [n for n in _ns_for_percent(p, 20, 200) if 2 <= n * p // 100 <= 120]
             if not allowed_N:
                 continue
             whole = random.choice(allowed_N)
@@ -3486,7 +3544,7 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
                 "ans": str(whole),
             })
         p = random.choice(PERCENT_VALUES_L2)
-        allowed_N = _ns_for_percent(p, 40, 400)
+        allowed_N = _ns_for_percent(p, 40, 200)
         N = random.choice(allowed_N) if allowed_N else 100
         sold = N * p // 100
         rest = N - sold
@@ -3501,7 +3559,7 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
             })
         for _ in range(8):
             p = random.choice(PERCENT_VALUES_L2)
-            allowed_B = [n for n in _ns_for_percent(p, 20, 500) if n * p // 100 >= 1]
+            allowed_B = [n for n in _ns_for_percent(p, 20, 200) if n * p // 100 >= 1]
             if not allowed_B:
                 continue
             B = random.choice(allowed_B)
@@ -3518,15 +3576,15 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
         choice = random.choice(templates)
         return {"title": title, "description": choice["desc"], "correct_answer": choice["ans"], "points": points}
 
-    # --- Уровень 3: любые целые % 1–99, все результаты целые ---
+    # --- Уровень 3: два шага с удобными процентами, все результаты целые ---
     templates_l3 = []
     for _ in range(12):
-        p = random.randint(1, 99)
-        q = random.randint(1, 99)
+        p = random.choice(PERCENT_VALUES_L3)
+        q = random.choice(PERCENT_VALUES_L3)
         # N кратно 100/gcd(100+p, 100), чтобы N*(100+p)/100 было целым
         step_up = 100 // gcd(100 + p, 100)
         candidates = []
-        for N in range(step_up, 501, step_up):
+        for N in range(step_up, 201, step_up):
             first = N * (100 + p) // 100
             if first * (100 - q) % 100 != 0:
                 continue
@@ -3544,7 +3602,7 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
         # Уменьшили, затем увеличили
         step_down = 100 // gcd(p, 100)
         candidates2 = []
-        for N in range(step_down, 501, step_down):
+        for N in range(step_down, 201, step_down):
             first = N * (100 - p) // 100
             if first <= 0 or first * (100 + q) % 100 != 0:
                 continue
@@ -3561,10 +3619,10 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
             })
 
     for _ in range(6):
-        p = random.randint(5, 40)
-        q = random.randint(5, 40)
+        p = random.choice(PERCENT_VALUES_L3)
+        q = random.choice(PERCENT_VALUES_L3)
         step1 = 100 // gcd(p, 100)
-        for N in range(max(40, step1), 401, step1):
+        for N in range(max(40, step1), 201, step1):
             a = N * p // 100
             rest = N - a
             if rest <= 0 or rest * q % 100 != 0:
@@ -3583,7 +3641,7 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
         p = random.choice([10, 15, 20, 25, 30])
         q = random.choice([10, 15, 20, 25, 30])
         step = 100 // gcd(p, 100)
-        for base in range(max(200, step), 2001, step):
+        for base in range(max(80, step), 241, step):
             after1 = base * (100 - p) // 100
             if after1 * (100 - q) % 100 != 0:
                 continue
@@ -3607,8 +3665,8 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
             break
 
     for _ in range(4):
-        p = random.randint(1, 99)
-        allowed_N = [n for n in _ns_for_percent(p, 50, 500) if n * p // 100 >= 1]
+        p = random.choice(PERCENT_VALUES_L3)
+        allowed_N = [n for n in _ns_for_percent(p, 40, 200) if n * p // 100 >= 1]
         if not allowed_N:
             continue
         N = random.choice(allowed_N)
@@ -3623,8 +3681,8 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
         })
 
     for _ in range(3):
-        p = random.randint(5, 50)
-        allowed_N = _ns_for_percent(p, 40, 400)
+        p = random.choice(PERCENT_VALUES_L3)
+        allowed_N = _ns_for_percent(p, 40, 200)
         if not allowed_N:
             continue
         N = random.choice(allowed_N)
@@ -3638,7 +3696,7 @@ def generate_territory_percent_task(difficulty: int) -> Dict[str, Any]:
         })
 
     if not templates_l3:
-        templates_l3 = [{"desc": "Найдите 23% от 200. В ответ укажите одно число.", "ans": "46"}]
+        templates_l3 = [{"desc": "Найдите 25% от 80. В ответ укажите одно число.", "ans": "20"}]
     choice = random.choice(templates_l3)
     return {"title": title, "description": choice["desc"], "correct_answer": choice["ans"], "points": points}
 
@@ -3752,7 +3810,7 @@ def generate_decimal_fraction_conversion(difficulty: int) -> Dict[str, Any]:
     difficulty = max(1, min(3, difficulty))
     points = 12 + difficulty * 4
     title = "Перевод дробей"
-    max_den = {1: 10, 2: 20, 3: 32}[difficulty]
+    max_den = {1: 10, 2: 20, 3: 25}[difficulty]
     max_int = {1: 0, 2: 2, 3: 4}[difficulty]
     direction = random.choice(["dec_to_frac", "frac_to_dec"])
 
@@ -3771,11 +3829,11 @@ def generate_decimal_fraction_conversion(difficulty: int) -> Dict[str, Any]:
             if not _is_finite_decimal(f):
                 continue
             try:
-                dec = _frac_to_decimal_str(f, max_places=4 if difficulty >= 2 else 3)
+                dec = _frac_to_decimal_str(f, max_places=3 if difficulty >= 2 else 2)
             except ValueError:
                 continue
             places = len(dec.split(".")[1]) if "." in dec else 0
-            if difficulty == 1 and places > 3:
+            if places > (2 if difficulty == 1 else 3):
                 continue
             g = gcd(f.numerator, f.denominator)
             f = Fraction(f.numerator // g, f.denominator // g)
@@ -3802,10 +3860,10 @@ def generate_decimal_fraction_conversion(difficulty: int) -> Dict[str, Any]:
         if not _is_finite_decimal(f):
             continue
         try:
-            dec = _frac_to_decimal_str(f, max_places=4)
+            dec = _frac_to_decimal_str(f, max_places=3 if difficulty >= 2 else 2)
         except ValueError:
             continue
-        if "." in dec and len(dec.split(".")[1]) > (3 if difficulty < 3 else 4):
+        if "." in dec and len(dec.split(".")[1]) > (2 if difficulty == 1 else 3):
             continue
         ip, rn, rd = _to_mixed_irreducible(f.numerator, f.denominator)
         if rn == 0:
@@ -3863,9 +3921,9 @@ def generate_decimal_add_sub(difficulty: int) -> Dict[str, Any]:
     for attempt in range(50):
         try:
             if difficulty == 1:
-                places = random.choice([1, 2])
-                a = rnd_dec(places, 0.1, 50)
-                b = rnd_dec(places, 0.1, 50)
+                places = 1
+                a = rnd_dec(places, 0.1, 20)
+                b = rnd_dec(places, 0.1, 20)
                 if random.choice([True, False]):
                     expr_html = f"{dec_h(a)} {_op_html('+')} {dec_h(b)}"
                     res = a + b
@@ -3969,9 +4027,9 @@ def generate_decimal_mul_div(difficulty: int) -> Dict[str, Any]:
         try:
             if difficulty == 1:
                 kind = random.choice(["shift10", "shift01", "mul_nat", "div_nat"])
-                a = rnd_dec(1, 11, 99)
+                a = rnd_dec(1, 11, 49)
                 if kind == "shift10":
-                    k = random.choice([10, 100, 1000])
+                    k = random.choice([10, 100])
                     if random.choice([True, False]):
                         expr_html = f"{dec_h(a)} {_op_html('×')} {k}"
                         res = a * k
@@ -3979,7 +4037,7 @@ def generate_decimal_mul_div(difficulty: int) -> Dict[str, Any]:
                         expr_html = f"{dec_h(a)} {_op_html('÷')} {k}"
                         res = a / k
                 elif kind == "shift01":
-                    k = Fraction(1, random.choice([10, 100, 1000]))
+                    k = Fraction(1, random.choice([10, 100]))
                     if random.choice([True, False]):
                         expr_html = f"{dec_h(a)} {_op_html('×')} {dec_h(k)}"
                         res = a * k
@@ -4402,8 +4460,8 @@ def generate_territory_variable_expr_task(difficulty: int) -> Dict[str, Any]:
 
     if difficulty == 3 and random.random() < 0.35:
         v1, v2 = random.sample(["a", "b", "x", "y"], 2)
-        val1 = random.randint(2, 12)
-        val2 = random.randint(2, 12)
+        val1 = random.randint(2, 9)
+        val2 = random.randint(2, 9)
         ans = val1 * val1 + val2 * val2
         supers = {"a": "a", "b": "b", "x": "x", "y": "y"}
         expr = f"{supers[v1]}²+{supers[v2]}²"
@@ -4420,19 +4478,19 @@ def generate_territory_variable_expr_task(difficulty: int) -> Dict[str, Any]:
 
     if difficulty == 1:
         n_vars = 1
-        n_terms = random.randint(3, 4)  # 2–3 действия
-        coef_min, coef_max = 1, 50
-        value_min, value_max = 1, 50
+        n_terms = random.randint(2, 3)
+        coef_min, coef_max = 1, 9
+        value_min, value_max = 1, 9
     elif difficulty == 2:
         n_vars = 2
-        n_terms = random.randint(5, 7)  # 4–6 действий
-        coef_min, coef_max = 1, 50
-        value_min, value_max = 1, 50
+        n_terms = random.randint(4, 5)
+        coef_min, coef_max = 1, 12
+        value_min, value_max = 1, 12
     else:
-        n_vars = random.randint(3, 4)
-        n_terms = random.randint(7, 9)  # 6–8 действий
-        coef_min, coef_max = 51, 120
-        value_min, value_max = 1, 50
+        n_vars = random.randint(2, 3)
+        n_terms = random.randint(5, 6)
+        coef_min, coef_max = 1, 15
+        value_min, value_max = 1, 12
 
     var_names = VAR_NAMES[:n_vars]
     max_attempts = 100

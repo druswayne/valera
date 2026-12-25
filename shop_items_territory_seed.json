@@ -31,11 +31,11 @@
     "name": "Чутьё на трофеи",
     "description": "Способность, увеличивающая количество Нумов за правильные ответы в битве за территорию.",
     "category": "enhancement",
-    "price": 400,
+    "price": 480,
     "effects": [
       {
         "effect_type": "nums_reward",
-        "percent_change": 50,
+        "percent_change": 35,
         "target": "self",
         "duration_minutes": 60
       }
@@ -255,7 +255,7 @@
     "name": "Экономический подъём",
     "description": "Областная экономическая способность: награда в Нумах за задачи на этой территории увеличивается.",
     "category": "enhancement",
-    "price": 1700,
+    "price": 1900,
     "effects": [
       {
         "effect_type": "nums_reward",
@@ -269,17 +269,17 @@
     "name": "Клановая синергия",
     "description": "Сложная клановая способность: продуманная тактика даёт небольшой, но одновременный рост атаки и защиты всего клана.",
     "category": "enhancement",
-    "price": 4160,
+    "price": 3500,
     "effects": [
       {
         "effect_type": "damage",
-        "percent_change": 10,
+        "percent_change": 12,
         "target": "clan",
         "duration_minutes": 60
       },
       {
         "effect_type": "defense",
-        "percent_change": 10,
+        "percent_change": 12,
         "target": "clan",
         "duration_minutes": 60
       }
@@ -359,13 +359,13 @@
     "name": "Порча казны",
     "description": "Сильное клановое проклятие экономики: часть награды клана будто исчезает, все получают меньше Нумов за задачи.",
     "category": "curse",
-    "price": 4960,
+    "price": 4600,
     "effects": [
       {
         "effect_type": "nums_reward",
-        "percent_change": 15,
+        "percent_change": 22,
         "target": "clan",
-        "duration_minutes": 120
+        "duration_minutes": 90
       }
     ]
   },
@@ -415,17 +415,17 @@
     "name": "Тень поражения",
     "description": "Клановая психологическая дебафф-способность: мрачные слухи снижают и атаку, и защиту бойцов.",
     "category": "curse",
-    "price": 4480,
+    "price": 4000,
     "effects": [
       {
         "effect_type": "damage",
-        "percent_change": 10,
+        "percent_change": 12,
         "target": "clan",
         "duration_minutes": 60
       },
       {
         "effect_type": "defense",
-        "percent_change": 10,
+        "percent_change": 12,
         "target": "clan",
         "duration_minutes": 60
       }
@@ -435,11 +435,11 @@
     "name": "Рассеивание сил",
     "description": "Сильное клановое ослабление: часть сил клана-цели как будто растворяется, суммарный запас энергии бойцов уменьшается.",
     "category": "curse",
-    "price": 4640,
+    "price": 3000,
     "effects": [
       {
         "effect_type": "current_energy",
-        "percent_change": 20,
+        "percent_change": 35,
         "target": "clan",
         "duration_minutes": null
       }
@@ -475,15 +475,15 @@
   },
   {
     "name": "Истощение фронта",
-    "description": "Областная способность-ослабление: отряды на этом участке фронта измотаны и имеют меньший запас энергии.",
+    "description": "Областная способность-ослабление: отряды на этом участке фронта измотаны и хуже держат оборону.",
     "category": "curse",
-    "price": 2300,
+    "price": 2100,
     "effects": [
       {
-        "effect_type": "current_energy",
+        "effect_type": "defense",
         "percent_change": 25,
         "target": "region",
-        "duration_minutes": null
+        "duration_minutes": 45
       }
     ]
   },
@@ -539,7 +539,7 @@
     "name": "Железная стойка",
     "description": "Защитный импульс: повышает вашу защиту и даёт небольшой бонус к опыту за задачи.",
     "category": "enhancement",
-    "price": 520,
+    "price": 450,
     "effects": [
       {
         "effect_type": "defense",
@@ -599,7 +599,7 @@
     "name": "Экономика обучения",
     "description": "Провинциальный резонанс: за задачи в регионе больше опыта и Нумов.",
     "category": "enhancement",
-    "price": 3000,
+    "price": 2400,
     "effects": [
       {
         "effect_type": "xp_reward",
@@ -719,11 +719,11 @@
     "name": "Крепость региона",
     "description": "Областная оборона: серьёзно укрепляет защиту в выбранной области.",
     "category": "enhancement",
-    "price": 3600,
+    "price": 1800,
     "effects": [
       {
         "effect_type": "defense",
-        "percent_change": 30,
+        "percent_change": 35,
         "target": "region",
         "duration_minutes": 60
       }
@@ -733,7 +733,7 @@
     "name": "Поддержка экспедиции",
     "description": "Командный бонус: даёт клану и опыт, и Нумы за задачи на этой территории.",
     "category": "enhancement",
-    "price": 4100,
+    "price": 2800,
     "effects": [
       {
         "effect_type": "xp_reward",
@@ -923,7 +923,7 @@
     "name": "Кошмар гарнизона",
     "description": "Сильное областное проклятие: резко снижает защиту и урезает награды в Нумах.",
     "category": "curse",
-    "price": 5400,
+    "price": 3200,
     "effects": [
       {
         "effect_type": "defense",

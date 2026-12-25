@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, jsonify, redirect, url_for, flash, send_from_directory, send_file, after_this_request, Response, has_app_context
+from flask import Flask, render_template, request, jsonify, redirect, url_for, flash, send_from_directory, send_file, after_this_request, Response, has_app_context, session
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -197,10 +197,10 @@ app.config['JSONIFY_PRETTYPRINT_REGULAR'] = False
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = int(os.getenv('SEND_FILE_MAX_AGE_DEFAULT', '3600'))
 
 # Константа стоимости разблокировки GIF-флага клана (в Нумах)
-CLAN_GIF_FLAG_PRICE = 100_000
+CLAN_GIF_FLAG_PRICE = 15_000
 
 # Константа стоимости изменения названия клана (в Нумах)
-CLAN_RENAME_PRICE = 100_000
+CLAN_RENAME_PRICE = 12_000
 
 # Максимальное число участников клана по умолчанию (включая создателя)
 CLAN_DEFAULT_MAX_MEMBERS = 10
@@ -209,7 +209,7 @@ CLAN_DEFAULT_MAX_MEMBERS = 10
 CLAN_MAX_MEMBERS_LIMIT = 20
 
 # Стоимость одного дополнительного места в клане (в Нумах)
-CLAN_EXTRA_SLOT_PRICE = 30_000
+CLAN_EXTRA_SLOT_PRICE = 6_000
 
 # Длительность штрафа за исключение участника: в течение этого времени клан не может принимать новых участников (часы)
 CLAN_ACCEPT_BAN_HOURS = 1
@@ -231,7 +231,7 @@ def handle_unexpected_error(error):
 USER_CLAN_JOIN_BAN_HOURS = 1
 
 # Стоимость изменения имени персонажа в личном кабинете (в Нумах)
-CHARACTER_RENAME_PRICE = 50_000
+CHARACTER_RENAME_PRICE = 8_000
 
 # Разрешённые расширения для загрузки флага клана по умолчанию (без GIF)
 CLAN_FLAG_BASE_EXTENSIONS = {'png', 'jpg', 'jpeg'}
@@ -1722,8 +1722,8 @@ TERRITORY_STRUCTURE_VILLAGE = 'village'
 TERRITORY_STRUCTURE_FORTRESS = 'fortress'
 TERRITORY_STRUCTURE_CASTLE = 'castle'
 TERRITORY_STRUCTURE_TYPES = (TERRITORY_STRUCTURE_VILLAGE, TERRITORY_STRUCTURE_FORTRESS, TERRITORY_STRUCTURE_CASTLE)
-TERRITORY_STRUCTURE_BUILD_COST = {TERRITORY_STRUCTURE_VILLAGE: 4000, TERRITORY_STRUCTURE_FORTRESS: 7000, TERRITORY_STRUCTURE_CASTLE: 10000}
-TERRITORY_STRUCTURE_PAYOUT_AMOUNT = {TERRITORY_STRUCTURE_VILLAGE: 500, TERRITORY_STRUCTURE_FORTRESS: 1000, TERRITORY_STRUCTURE_CASTLE: 2000}
+TERRITORY_STRUCTURE_BUILD_COST = {TERRITORY_STRUCTURE_VILLAGE: 4000, TERRITORY_STRUCTURE_FORTRESS: 8000, TERRITORY_STRUCTURE_CASTLE: 14000}
+TERRITORY_STRUCTURE_PAYOUT_AMOUNT = {TERRITORY_STRUCTURE_VILLAGE: 450, TERRITORY_STRUCTURE_FORTRESS: 700, TERRITORY_STRUCTURE_CASTLE: 1000}
 # Интервал начисления дохода с сооружений — ровно 2 часа
 TERRITORY_STRUCTURE_PAYOUT_INTERVAL_HOURS = 2
 # Боевой эффект сооружения на области: атакующие по прочности бьют слабее; защитники усиливают область сильнее.
@@ -1787,6 +1787,41 @@ class GameUpdate(db.Model):
     content = db.Column(db.Text, nullable=False)
     show_on_main = db.Column(db.Boolean, default=False, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.now, nullable=False)
+
+
+class TerritoryWorldEvent(db.Model):
+    """Мировое событие на карте битвы за территорию."""
+    __tablename__ = 'territory_world_event'
+    id = db.Column(db.Integer, primary_key=True)
+    slot_key = db.Column(db.String(40), unique=True, nullable=False)
+    severity = db.Column(db.String(16), nullable=False)  # minor | major
+    event_type = db.Column(db.String(40), nullable=False)
+    tone = db.Column(db.String(16), nullable=False, default='mixed')  # negative | positive | mixed
+    title = db.Column(db.String(160), nullable=False)
+    message = db.Column(db.Text, nullable=False)
+    payload_json = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.now, nullable=False)
+    __table_args__ = (
+        Index('idx_territory_world_event_created', 'created_at'),
+        Index('idx_territory_world_event_severity', 'severity'),
+    )
+
+
+class TerritoryWorldEffect(db.Model):
+    """Временный эффект мирового события (модификаторы боя/наград)."""
+    __tablename__ = 'territory_world_effect'
+    id = db.Column(db.Integer, primary_key=True)
+    event_id = db.Column(db.Integer, db.ForeignKey('territory_world_event.id'), nullable=False)
+    effect_type = db.Column(db.String(40), nullable=False)
+    target_region_index = db.Column(db.Integer, nullable=True)
+    target_clan_id = db.Column(db.Integer, db.ForeignKey('clan.id'), nullable=True)
+    value = db.Column(db.Float, nullable=False, default=0.0)
+    expires_at = db.Column(db.DateTime, nullable=False)
+    event = db.relationship('TerritoryWorldEvent', backref=db.backref('effects', lazy=True, cascade='all, delete-orphan'))
+    __table_args__ = (
+        Index('idx_territory_world_effect_expires', 'expires_at'),
+        Index('idx_territory_world_effect_event', 'event_id'),
+    )
 
 
 # Кэш настроек битвы за территорию (снижает нагрузку на БД при пиковой посещаемости)
@@ -2242,6 +2277,19 @@ def _demogorgon_finish(army: DemogorgonArmy) -> None:
             if leader:
                 leader.nums_balance = (leader.nums_balance or 0) + DEMOGORGON_REWARD_NUMS
     army.is_active = False
+
+
+def _territory_world_events_tick():
+    """Фоновая проверка слотов мировых событий карты."""
+    if not has_app_context():
+        with app.app_context():
+            return _territory_world_events_tick()
+    try:
+        from territory_events import maybe_generate_world_events
+        maybe_generate_world_events()
+    except Exception:
+        db.session.rollback()
+        logger.exception('Не удалось выполнить тик мировых событий')
 
 
 def _demogorgon_tick():
@@ -2990,6 +3038,13 @@ with app.app_context():
             'interval',
             seconds=DEMOGORGON_DAMAGE_TICK_SECONDS,
             id='demogorgon_tick',
+            replace_existing=True
+        )
+        scheduler.add_job(
+            _territory_world_events_tick,
+            'interval',
+            minutes=5,
+            id='territory_world_events_tick',
             replace_existing=True
         )
         # Продление лока планировщика
@@ -3853,6 +3908,14 @@ def _get_multipliers_for_action(user_id, clan_id, region_index, is_attack):
             xp_reward_pct += ab.get('xp_reward_pct', 0.0) or 0.0
             nums_reward_pct += ab.get('nums_reward_pct', 0.0) or 0.0
 
+    try:
+        from territory_events import apply_world_event_multipliers
+        damage_pct, defense_pct, xp_reward_pct, nums_reward_pct = apply_world_event_multipliers(
+            clan_id, region_index, is_attack, damage_pct, defense_pct, xp_reward_pct, nums_reward_pct
+        )
+    except Exception:
+        logger.exception('Не удалось применить модификаторы мировых событий')
+
     return {
         'damage_pct': damage_pct,
         'defense_pct': defense_pct,
@@ -4452,26 +4515,21 @@ def api_cabinet_inventory_enchant_weapon():
             'newly_unlocked': newly,
         })
 
-    removed_any = False
-    for ue in UserEquipment.query.filter_by(user_id=current_user.id, purchase_id=weapon_p.id).all():
-        db.session.delete(ue)
-        removed_any = True
-    if removed_any:
-        current_user.ensure_energy_refill()
-        if current_user.current_energy is not None and current_user.current_energy > current_user.energy:
-            current_user.current_energy = current_user.energy
-
+    new_lv = max(0, cur_lv - 1)
+    weapon_p.weapon_enchant_level = new_lv
     wname = weapon_item.name or 'Оружие'
-    db.session.delete(weapon_p)
     db.session.delete(scroll_p)
     db.session.commit()
     return jsonify({
         'success': True,
         'enchant_success': False,
-        'weapon_destroyed': True,
+        'weapon_destroyed': False,
+        'new_level': new_lv,
+        'previous_level': cur_lv,
         'weapon_name': wname,
+        'enchant_overlay_url': _weapon_enchant_overlay_url(new_lv),
         'message': (
-            f'Заточка не удалась. Оружие «{wname}» полностью уничтожено и удалено из инвентаря. '
+            f'Заточка не удалась. Оружие «{wname}»: уровень снижен с +{cur_lv} до +{new_lv}. '
             f'Свиток израсходован.'
         ),
     })
@@ -7155,6 +7213,78 @@ def game_updates_page():
 TERRITORY_MAX_STRENGTH = 5000
 TERRITORY_STRENGTH_STEP_SAME = 25
 TERRITORY_STRENGTH_STEP_OTHER = 25
+GUEST_TERRITORY_SHOT_LIMIT = 5
+GUEST_TERRITORY_SHOTS_SESSION_KEY = 'guest_territory_shots'
+GUEST_TERRITORY_PENDING_TASK_SESSION_KEY = 'guest_territory_pending_task'
+GUEST_TERRITORY_STRENGTH_SESSION_KEY = 'guest_territory_strength'
+
+
+def _guest_territory_shots_used():
+    try:
+        return max(0, int(session.get(GUEST_TERRITORY_SHOTS_SESSION_KEY) or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _guest_territory_shots_left():
+    return max(0, GUEST_TERRITORY_SHOT_LIMIT - _guest_territory_shots_used())
+
+
+def _guest_territory_trial_allowed():
+    """Гость может сделать пробные выстрелы, если регистрация и захват включены."""
+    if current_user.is_authenticated:
+        return False
+    if not get_territory_registration_enabled():
+        return False
+    capture_enabled, _, _ = get_territory_capture_settings()
+    return bool(capture_enabled)
+
+
+def _guest_territory_need_register_response():
+    return jsonify({
+        'success': False,
+        'error': 'Пробные выстрелы закончились. Зарегистрируйтесь, чтобы продолжить битву.',
+        'guest_need_register': True,
+        'guest_shots_used': _guest_territory_shots_used(),
+        'guest_shots_left': 0,
+        'guest_shot_limit': GUEST_TERRITORY_SHOT_LIMIT,
+    }), 403
+
+
+def _guest_territory_strength_overlay():
+    raw = session.get(GUEST_TERRITORY_STRENGTH_SESSION_KEY) or {}
+    overlay = {}
+    if not isinstance(raw, dict):
+        return overlay
+    for key, val in raw.items():
+        try:
+            overlay[int(key)] = max(0, int(val))
+        except (TypeError, ValueError):
+            continue
+    return overlay
+
+
+def _guest_territory_display_strength(region_index, real_strength):
+    overlay = _guest_territory_strength_overlay()
+    real = max(0, int(real_strength or 0))
+    if region_index in overlay:
+        return max(0, min(real, overlay[region_index]))
+    return real
+
+
+def _apply_guest_territory_strength_overlay(state_by_index):
+    overlay = _guest_territory_strength_overlay()
+    if not overlay:
+        return
+    for region_index, visual in overlay.items():
+        if region_index in state_by_index:
+            real = state_by_index[region_index].get('strength') or 0
+            state_by_index[region_index]['strength'] = max(0, min(int(real), int(visual)))
+        else:
+            state_by_index[region_index] = {
+                'owner_clan_id': None,
+                'strength': max(0, int(visual)),
+            }
 
 @app.route('/territory-battle')
 def territory_battle_page():
@@ -7198,6 +7328,14 @@ def territory_battle_page():
                 'structure_type': data['structure_type'],
                 'last_payout_at': data['last_payout_at'].isoformat() if data['last_payout_at'] else None,
             }
+    guest_trial_enabled = (
+        (not current_user.is_authenticated)
+        and registration_enabled
+        and capture_enabled
+    )
+    guest_shots_used = _guest_territory_shots_used() if guest_trial_enabled else 0
+    if guest_trial_enabled:
+        _apply_guest_territory_strength_overlay(state_by_index)
     current_energy = None
     energy_max = None
     avatar_url = None
@@ -7242,6 +7380,36 @@ def territory_battle_page():
         marker_row = ClanTerritoryMarker.query.filter_by(clan_id=clan_id).first()
         if marker_row:
             clan_marker = {'region_index': marker_row.region_index, 'marker_type': marker_row.marker_type}
+    latest_world_event = None
+    world_events_history = []
+    try:
+        from territory_events import maybe_generate_world_events, get_latest_event, get_recent_events, serialize_event
+        maybe_generate_world_events()
+        latest_world_event = serialize_event(get_latest_event())
+        world_events_history = get_recent_events(20)
+        # Событие могло изменить прочность областей уже после первой выборки состояния карты.
+        states = TerritoryRegionState.query.order_by(TerritoryRegionState.region_index).all()
+        refreshed_state = {s.region_index: {'owner_clan_id': s.owner_clan_id, 'strength': s.strength} for s in states}
+        for ri, data in structures_by_region.items():
+            if ri in refreshed_state:
+                refreshed_state[ri]['structure_type'] = data['structure_type']
+                refreshed_state[ri]['last_payout_at'] = data['last_payout_at'].isoformat() if data['last_payout_at'] else None
+            else:
+                refreshed_state[ri] = {
+                    'owner_clan_id': None,
+                    'strength': 0,
+                    'structure_type': data['structure_type'],
+                    'last_payout_at': data['last_payout_at'].isoformat() if data['last_payout_at'] else None,
+                }
+        if guest_trial_enabled:
+            _apply_guest_territory_strength_overlay(refreshed_state)
+        state_by_index = refreshed_state
+        if user_logged_in and not is_admin and current_user.is_authenticated:
+            current_user.ensure_energy_refill()
+            current_energy = _user_current_energy_cached(current_user)
+    except Exception:
+        db.session.rollback()
+        logger.exception('Не удалось подготовить мировые события для страницы карты')
     return render_template(
         'territory_battle.html',
         clans=clans,
@@ -7267,7 +7435,65 @@ def territory_battle_page():
         is_clan_owner=is_clan_owner,
         clan_marker=clan_marker,
         featured_update=featured_update,
+        guest_trial_enabled=guest_trial_enabled,
+        guest_shots_used=guest_shots_used,
+        guest_shot_limit=GUEST_TERRITORY_SHOT_LIMIT,
+        latest_world_event=latest_world_event,
+        world_events_history=world_events_history,
     )
+
+
+@app.route('/api/territory-battle/events')
+def api_territory_battle_events():
+    """Последнее событие, история и актуальное состояние областей для карты."""
+    try:
+        from territory_events import (
+            maybe_generate_world_events,
+            get_latest_event,
+            get_recent_events,
+            serialize_event,
+            serialize_active_effects,
+            collect_region_state_payload,
+        )
+        maybe_generate_world_events()
+        latest = serialize_event(get_latest_event())
+        history = get_recent_events(20)
+        regions = collect_region_state_payload()
+        guest_trial_enabled = (
+            (not current_user.is_authenticated)
+            and get_territory_registration_enabled()
+            and get_territory_capture_settings()[0]
+        )
+        if guest_trial_enabled:
+            overlay_state = {
+                int(k): {'owner_clan_id': v.get('owner_clan_id'), 'strength': v.get('strength')}
+                for k, v in regions.items()
+            }
+            _apply_guest_territory_strength_overlay(overlay_state)
+            regions = {
+                str(k): {'owner_clan_id': v.get('owner_clan_id'), 'strength': v.get('strength')}
+                for k, v in overlay_state.items()
+            }
+        player = None
+        if current_user.is_authenticated and not getattr(current_user, 'is_admin', False):
+            current_user.ensure_energy_refill()
+            player = {
+                'current_energy': _user_current_energy_cached(current_user),
+                'nums_balance': current_user.nums_balance or 0,
+            }
+            db.session.commit()
+        return jsonify({
+            'success': True,
+            'latest': latest,
+            'history': history,
+            'regions': regions,
+            'active_effects': serialize_active_effects(),
+            'player': player,
+        })
+    except Exception:
+        db.session.rollback()
+        logger.exception('Не удалось отдать мировые события')
+        return jsonify({'success': False, 'error': 'Не удалось загрузить события'}), 500
 
 
 @app.route('/api/territory/regions')
@@ -7367,7 +7593,7 @@ def api_territory_demogorgons_task():
     current_user.ensure_energy_refill()
     energy_now = _user_current_energy_cached(current_user)
     if energy_now < 1:
-        return jsonify({'success': False, 'error': 'Недостаточно энергии. Восстанавливается каждые 30 мин (+20% от макс.).'}), 400
+        return jsonify({'success': False, 'error': 'Недостаточно энергии: она закончилась. Восстанавливается каждые 30 мин (+20% от макс.), либо её можно купить в лавке личного кабинета.'}), 400
     current_user.current_energy = energy_now - 1
     db.session.commit()
     energy_after = energy_now - 1
@@ -7585,7 +7811,15 @@ def api_territory_battle_structure_destroy():
 def api_territory_server_time():
     """Текущее время сервера в Unix ms для синхронизации таймера обратного отсчёта."""
     import time
-    return jsonify({'server_time_ms': int(time.time() * 1000)})
+    now = datetime.now()
+    offset = now.astimezone().utcoffset()
+    offset_min = int(offset.total_seconds() // 60) if offset else 0
+    return jsonify({
+        'server_time_ms': int(time.time() * 1000),
+        'server_hour': now.hour,
+        'server_minute': now.minute,
+        'server_tz_offset_min': offset_min,
+    })
 
 
 @app.route('/territory-battle/main')
@@ -8255,31 +8489,8 @@ def _user_current_energy_cached(user):
     return max(0, user.current_energy if user.current_energy is not None else user.energy)
 
 
-@app.route('/api/territory-battle/task')
-@login_required
-def api_territory_task():
-    """Выдать задачу для битвы за территорию. Списывает 1 энергию при выдаче (при открытии модалки)."""
-    if current_user.is_admin:
-        return jsonify({'success': False, 'error': 'Администратор не участвует в битве'}), 403
-    if not get_territory_registration_enabled():
-        return jsonify({'success': False, 'error': 'Регистрация участников отключена'}), 403
-    capture_enabled, _, _ = get_territory_capture_settings()
-    if not capture_enabled:
-        return jsonify({'success': False, 'error': 'Захват областей отключён. Ожидайте времени старта.'}), 403
-    if not current_user.clan_id:
-        return jsonify({'success': False, 'error': 'Для участия нужен клан'}), 400
-    current_user.ensure_energy_refill()
-    energy_now = _user_current_energy_cached(current_user)
-    if energy_now < 1:
-        return jsonify({'success': False, 'error': 'Недостаточно энергии. Восстанавливается каждые 30 мин (+20% от макс.).'}), 400
-    current_user.current_energy = energy_now - 1
-    db.session.commit()
-    energy_after = energy_now - 1
-
-    region_index = request.args.get('region_index', type=int)
-    difficulty = _territory_difficulty_from_level(current_user.level or 1)
-
-    # Область с привязанным генератором — генерируем задачу по имени генератора из БД
+def _territory_generate_task_dict(region_index, difficulty):
+    """Сгенерировать задачу для области. Возвращает (task, task_dict) или (None, None)."""
     if region_index is not None:
         cfg = TerritoryRegionConfig.query.filter_by(region_index=region_index).first()
         if cfg and cfg.task_generator_id:
@@ -8317,20 +8528,136 @@ def api_territory_task():
                                 task_dict['answer_hint'] = gen_task['answer_hint']
                             if gen_task.get('display_kind'):
                                 task_dict['display_kind'] = gen_task['display_kind']
-                            return jsonify({
-                                'success': True,
-                                'task': task_dict,
-                                'current_energy': energy_after
-                            })
+                            return task, task_dict
                     except Exception as e:
                         logger.exception('Ошибка генерации задачи для области %s (генератор %s): %s',
                                          region_index, gen.name, e)
-    # Иначе — используем тот же механизм генерации, что и для PvP-дуэлей
     task, task_dict = _pvp_random_task(difficulty)
     if not task or not task_dict:
-        return jsonify({'success': False, 'error': 'Нет доступных задач'}), 404
-    # _pvp_random_task делает flush, здесь фиксируем сохранение задачи вместе с уже списанной энергией
+        return None, None
     db.session.commit()
+    return task, task_dict
+
+
+def _guest_territory_task_response():
+    """Выдать задачу гостю для пробного выстрела. Энергия не списывается, лимит — сессия."""
+    if not _guest_territory_trial_allowed():
+        return jsonify({'success': False, 'error': 'Войдите для участия в битве.'}), 403
+    if _guest_territory_shots_left() <= 0:
+        return _guest_territory_need_register_response()
+    region_index = request.args.get('region_index', type=int)
+    if region_index is not None:
+        cfg = TerritoryRegionConfig.query.filter_by(region_index=region_index).first()
+        if cfg and cfg.is_locked:
+            return jsonify({'success': False, 'error': 'Область закрыта'}), 400
+    difficulty = _territory_difficulty_from_level(1)
+    task, task_dict = _territory_generate_task_dict(region_index, difficulty)
+    if not task or not task_dict:
+        return jsonify({'success': False, 'error': 'Нет доступных задач'}), 404
+    session[GUEST_TERRITORY_PENDING_TASK_SESSION_KEY] = {
+        'task_id': task.id,
+        'region_index': region_index,
+    }
+    session.modified = True
+    shots_used = _guest_territory_shots_used()
+    return jsonify({
+        'success': True,
+        'task': task_dict,
+        'guest_trial': True,
+        'guest_shots_used': shots_used,
+        'guest_shots_left': _guest_territory_shots_left(),
+        'guest_shot_limit': GUEST_TERRITORY_SHOT_LIMIT,
+    })
+
+
+def _guest_territory_apply_action():
+    """Пробный выстрел гостя: проверка ответа и локальный урон без записи в карту битвы."""
+    if not _guest_territory_trial_allowed():
+        return jsonify({'success': False, 'error': 'Войдите для участия в битве.'}), 403
+    if _guest_territory_shots_left() <= 0:
+        return _guest_territory_need_register_response()
+    data = request.get_json() or {}
+    region_index = data.get('region_index')
+    task_id = data.get('task_id')
+    answer = data.get('answer')
+    if region_index is None or task_id is None:
+        return jsonify({'success': False, 'error': 'region_index, task_id required'}), 400
+    region_index = int(region_index)
+    task_id = int(task_id)
+    pending = session.get(GUEST_TERRITORY_PENDING_TASK_SESSION_KEY) or {}
+    if not isinstance(pending, dict) or pending.get('task_id') != task_id:
+        return jsonify({'success': False, 'error': 'Сначала зарядите орудие.'}), 400
+    pending_region = pending.get('region_index')
+    if pending_region is not None and int(pending_region) != region_index:
+        return jsonify({'success': False, 'error': 'Задание выдано для другой области.'}), 400
+    cfg = TerritoryRegionConfig.query.filter_by(region_index=region_index).first()
+    if cfg and cfg.is_locked:
+        return jsonify({'success': False, 'error': 'Region is locked'}), 400
+    task = TerritoryTask.query.get(task_id)
+    if not task:
+        return jsonify({'success': False, 'error': 'Задача не найдена'}), 404
+    correct = _check_task_answer(task, answer)
+    state = TerritoryRegionState.query.filter_by(region_index=region_index).first()
+    owner_clan_id = state.owner_clan_id if state else None
+    real_strength = state.strength if state else 0
+    visual_strength = _guest_territory_display_strength(region_index, real_strength)
+    attack_struct_mult, _defend_struct_mult = _structure_combat_multipliers_for_region(region_index)
+    power = max(1, int(round(USER_BASE_DAMAGE * attack_struct_mult)))
+    if correct:
+        visual_strength = max(0, visual_strength - power)
+        overlay = session.get(GUEST_TERRITORY_STRENGTH_SESSION_KEY) or {}
+        if not isinstance(overlay, dict):
+            overlay = {}
+        overlay[str(region_index)] = visual_strength
+        session[GUEST_TERRITORY_STRENGTH_SESSION_KEY] = overlay
+    shots_used = _guest_territory_shots_used() + 1
+    session[GUEST_TERRITORY_SHOTS_SESSION_KEY] = shots_used
+    session.pop(GUEST_TERRITORY_PENDING_TASK_SESSION_KEY, None)
+    session.modified = True
+    shots_left = max(0, GUEST_TERRITORY_SHOT_LIMIT - shots_used)
+    return jsonify({
+        'success': True,
+        'correct': bool(correct),
+        'owner_clan_id': owner_clan_id,
+        'strength': visual_strength,
+        'power': power,
+        'is_attack': True,
+        'guest_trial': True,
+        'guest_shots_used': shots_used,
+        'guest_shots_left': shots_left,
+        'guest_shot_limit': GUEST_TERRITORY_SHOT_LIMIT,
+        'guest_need_register': shots_left <= 0,
+        'player_damage': USER_BASE_DAMAGE,
+    })
+
+
+@app.route('/api/territory-battle/task')
+def api_territory_task():
+    """Выдать задачу для битвы за территорию. Списывает 1 энергию при выдаче (при открытии модалки). Гостю — пробная задача без энергии."""
+    if not current_user.is_authenticated:
+        return _guest_territory_task_response()
+    if current_user.is_admin:
+        return jsonify({'success': False, 'error': 'Администратор не участвует в битве'}), 403
+    if not get_territory_registration_enabled():
+        return jsonify({'success': False, 'error': 'Регистрация участников отключена'}), 403
+    capture_enabled, _, _ = get_territory_capture_settings()
+    if not capture_enabled:
+        return jsonify({'success': False, 'error': 'Захват областей отключён. Ожидайте времени старта.'}), 403
+    if not current_user.clan_id:
+        return jsonify({'success': False, 'error': 'Для участия нужен клан'}), 400
+    current_user.ensure_energy_refill()
+    energy_now = _user_current_energy_cached(current_user)
+    if energy_now < 1:
+        return jsonify({'success': False, 'error': 'Недостаточно энергии: она закончилась. Восстанавливается каждые 30 мин (+20% от макс.), либо её можно купить в лавке личного кабинета.'}), 400
+    current_user.current_energy = energy_now - 1
+    db.session.commit()
+    energy_after = energy_now - 1
+
+    region_index = request.args.get('region_index', type=int)
+    difficulty = _territory_difficulty_from_level(current_user.level or 1)
+    task, task_dict = _territory_generate_task_dict(region_index, difficulty)
+    if not task or not task_dict:
+        return jsonify({'success': False, 'error': 'Нет доступных задач'}), 404
     return jsonify({
         'success': True,
         'task': task_dict,
@@ -8339,9 +8666,10 @@ def api_territory_task():
 
 
 @app.route('/api/territory-battle/apply-action', methods=['POST'])
-@login_required
 def api_territory_apply_action():
-    """Проверить ответ, начислить опыт, применить урон/влияние по области."""
+    """Проверить ответ, начислить опыт, применить урон/влияние по области. Гость — пробный выстрел."""
+    if not current_user.is_authenticated:
+        return _guest_territory_apply_action()
     if current_user.is_admin:
         return jsonify({'success': False, 'error': 'Администратор не участвует в битве'}), 403
     if not get_territory_registration_enabled():

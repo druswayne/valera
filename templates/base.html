@@ -18,6 +18,7 @@
     <meta name="twitter:title" content="{{ self.title() }}">
     <meta name="twitter:description" content="{{ self.meta_description() }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/cookie_consent.css') }}">
     <style>
     /* Общие стили для flash-сообщений */
     .flash-messages {
@@ -102,6 +103,24 @@
     {% endwith %}
     {% block content %}{% endblock %}
     {% block modals %}{% endblock %}
+    <div id="cookieConsent" class="cookie-consent" hidden role="dialog" aria-labelledby="cookieConsentTitle" aria-describedby="cookieConsentText">
+        <p id="cookieConsentTitle" class="cookie-consent-title">Согласие на обработку cookie</p>
+        <p id="cookieConsentText" class="cookie-consent-text">
+            Мы используем файлы cookie, чтобы сайт работал корректно и сохранял вход в аккаунт и игровой прогресс.
+            Нажимая «Принять», вы даёте согласие на обработку cookie. Можно отказаться от необязательных cookie.
+        </p>
+        <div id="cookieConsentDetails" class="cookie-consent-details" hidden>
+            <p><strong>Необходимые cookie</strong> нужны для входа, безопасности и работы страниц. Без них пользоваться сайтом нельзя, поэтому они применяются всегда.</p>
+            <p><strong>Функциональные cookie</strong> запоминают игровые настройки и промежуточный прогресс. Их можно отклонить.</p>
+            <p>Выбор сохраняется на 1 год. Его можно изменить, очистив cookie в браузере.</p>
+        </div>
+        <div class="cookie-consent-actions">
+            <button type="button" class="cookie-consent-btn cookie-consent-btn-accept" id="cookieConsentAccept">Принять</button>
+            <button type="button" class="cookie-consent-btn cookie-consent-btn-decline" id="cookieConsentDecline">Отклонить</button>
+            <button type="button" class="cookie-consent-btn cookie-consent-btn-more" id="cookieConsentMore" aria-expanded="false" aria-controls="cookieConsentDetails">Подробнее</button>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/cookie_consent.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>
 </html>

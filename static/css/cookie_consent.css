@@ -1,0 +1,115 @@
+.cookie-consent {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    z-index: 100300;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 16px 18px 18px;
+    color: #e8dcc4;
+    background: linear-gradient(180deg, #3d2914 0%, #2c1810 100%);
+    border: 2px solid #d4a84b;
+    border-radius: 16px;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+    font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+    line-height: 1.45;
+}
+
+.cookie-consent[hidden] {
+    display: none !important;
+}
+
+.cookie-consent-title {
+    margin: 0 0 8px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #d4a84b;
+}
+
+.cookie-consent-text {
+    margin: 0;
+    font-size: 0.95rem;
+}
+
+.cookie-consent-details {
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(212, 168, 75, 0.35);
+    border-radius: 10px;
+    font-size: 0.88rem;
+}
+
+.cookie-consent-details[hidden] {
+    display: none !important;
+}
+
+.cookie-consent-details p {
+    margin: 0 0 8px;
+}
+
+.cookie-consent-details p:last-child {
+    margin-bottom: 0;
+}
+
+.cookie-consent-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.cookie-consent-btn {
+    appearance: none;
+    min-height: 42px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: 2px solid #d4a84b;
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.cookie-consent-btn:focus-visible {
+    outline: 3px solid #f0d48a;
+    outline-offset: 2px;
+}
+
+.cookie-consent-btn-accept {
+    background: linear-gradient(180deg, #d4a84b 0%, #b8892e 100%);
+    color: #2c1810;
+}
+
+.cookie-consent-btn-accept:hover {
+    filter: brightness(1.06);
+}
+
+.cookie-consent-btn-decline,
+.cookie-consent-btn-more {
+    background: transparent;
+    color: #e8dcc4;
+}
+
+.cookie-consent-btn-decline:hover,
+.cookie-consent-btn-more:hover {
+    background: rgba(212, 168, 75, 0.12);
+}
+
+@media (max-width: 640px) {
+    .cookie-consent {
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        padding: 14px;
+    }
+
+    .cookie-consent-actions {
+        flex-direction: column;
+    }
+
+    .cookie-consent-btn {
+        width: 100%;
+    }
+}

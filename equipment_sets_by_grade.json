@@ -140,6 +140,10 @@
                 {
                   "effect_type": "defense",
                   "percent_change": 1
+                },
+                {
+                  "effect_type": "xp_reward",
+                  "percent_change": 1
                 }
               ],
               "image_filename": "item/Items/d/2/helmet.png"
@@ -246,6 +250,10 @@
               "description": "Classic item.",
               "price": 250,
               "effects": [
+                {
+                  "effect_type": "defense",
+                  "percent_change": 1
+                },
                 {
                   "effect_type": "xp_reward",
                   "percent_change": 1
@@ -356,6 +364,10 @@
               "price": 260,
               "effects": [
                 {
+                  "effect_type": "defense",
+                  "percent_change": 1
+                },
+                {
                   "effect_type": "xp_reward",
                   "percent_change": 1
                 }
@@ -416,6 +428,10 @@
               "price": 240,
               "effects": [
                 {
+                  "effect_type": "max_energy",
+                  "percent_change": 1
+                },
+                {
                   "effect_type": "nums_reward",
                   "percent_change": 1
                 }
@@ -445,6 +461,10 @@
               "description": "Classic shield.",
               "price": 330,
               "effects": [
+                {
+                  "effect_type": "defense",
+                  "percent_change": 1
+                },
                 {
                   "effect_type": "xp_reward",
                   "percent_change": 1
@@ -583,7 +603,7 @@
               "price": 1100,
               "effects": [
                 {
-                  "effect_type": "damage",
+                  "effect_type": "defense",
                   "percent_change": 4
                 },
                 {
@@ -805,6 +825,10 @@
               "price": 1050,
               "effects": [
                 {
+                  "effect_type": "defense",
+                  "percent_change": 4
+                },
+                {
                   "effect_type": "xp_reward",
                   "percent_change": 4
                 }
@@ -860,6 +884,10 @@
               "description": "Classic item.",
               "price": 950,
               "effects": [
+                {
+                  "effect_type": "max_energy",
+                  "percent_change": 4
+                },
                 {
                   "effect_type": "nums_reward",
                   "percent_change": 4
@@ -969,6 +997,10 @@
               "description": "Classic item.",
               "price": 980,
               "effects": [
+                {
+                  "effect_type": "max_energy",
+                  "percent_change": 4
+                },
                 {
                   "effect_type": "nums_reward",
                   "percent_change": 5
@@ -1359,6 +1391,10 @@
               "price": 3100,
               "effects": [
                 {
+                  "effect_type": "defense",
+                  "percent_change": 7
+                },
+                {
                   "effect_type": "xp_reward",
                   "percent_change": 8
                 }
@@ -1415,6 +1451,10 @@
               "price": 2850,
               "effects": [
                 {
+                  "effect_type": "max_energy",
+                  "percent_change": 7
+                },
+                {
                   "effect_type": "nums_reward",
                   "percent_change": 8
                 }
@@ -1463,6 +1503,10 @@
               "description": "Classic item.",
               "price": 3200,
               "effects": [
+                {
+                  "effect_type": "defense",
+                  "percent_change": 7
+                },
                 {
                   "effect_type": "xp_reward",
                   "percent_change": 9
@@ -1524,6 +1568,10 @@
               "price": 2900,
               "effects": [
                 {
+                  "effect_type": "max_energy",
+                  "percent_change": 7
+                },
+                {
                   "effect_type": "nums_reward",
                   "percent_change": 9
                 }
@@ -1553,6 +1601,10 @@
               "description": "Classic shield.",
               "price": 5000,
               "effects": [
+                {
+                  "effect_type": "defense",
+                  "percent_change": 8
+                },
                 {
                   "effect_type": "xp_reward",
                   "percent_change": 8
@@ -1913,6 +1965,10 @@
               "price": 8800,
               "effects": [
                 {
+                  "effect_type": "defense",
+                  "percent_change": 14
+                },
+                {
                   "effect_type": "xp_reward",
                   "percent_change": 14
                 }
@@ -1969,6 +2025,10 @@
               "price": 7700,
               "effects": [
                 {
+                  "effect_type": "max_energy",
+                  "percent_change": 14
+                },
+                {
                   "effect_type": "nums_reward",
                   "percent_change": 14
                 }
@@ -2017,6 +2077,10 @@
               "description": "Classic item.",
               "price": 9000,
               "effects": [
+                {
+                  "effect_type": "damage",
+                  "percent_change": 14
+                },
                 {
                   "effect_type": "xp_reward",
                   "percent_change": 16
@@ -2077,6 +2141,10 @@
               "description": "Classic item.",
               "price": 7800,
               "effects": [
+                {
+                  "effect_type": "max_energy",
+                  "percent_change": 14
+                },
                 {
                   "effect_type": "nums_reward",
                   "percent_change": 16
@@ -2286,11 +2354,11 @@
               "effects": [
                 {
                   "effect_type": "damage",
-                  "percent_change": -1
+                  "percent_change": -3
                 },
                 {
                   "effect_type": "max_energy",
-                  "percent_change": 1
+                  "percent_change": 24
                 },
                 {
                   "effect_type": "nums_reward",
@@ -2326,15 +2394,15 @@
               "effects": [
                 {
                   "effect_type": "damage",
-                  "percent_change": -1
+                  "percent_change": -3
                 },
                 {
                   "effect_type": "max_energy",
-                  "percent_change": 1
+                  "percent_change": 22
                 },
                 {
-                  "effect_type": "xp_reward",
-                  "percent_change": 18
+                  "effect_type": "nums_reward",
+                  "percent_change": 13
                 }
               ]
             },
@@ -2432,15 +2500,15 @@
               "effects": [
                 {
                   "effect_type": "damage",
-                  "percent_change": -1
+                  "percent_change": -3
                 },
                 {
                   "effect_type": "max_energy",
-                  "percent_change": 1
+                  "percent_change": 24
                 },
                 {
                   "effect_type": "nums_reward",
-                  "percent_change": 13
+                  "percent_change": 14
                 }
               ]
             },
@@ -2472,11 +2540,11 @@
               "effects": [
                 {
                   "effect_type": "damage",
-                  "percent_change": -1
+                  "percent_change": -3
                 },
                 {
                   "effect_type": "max_energy",
-                  "percent_change": 1
+                  "percent_change": 22
                 },
                 {
                   "effect_type": "nums_reward",
@@ -2538,11 +2606,11 @@
               "effects": [
                 {
                   "effect_type": "damage",
-                  "percent_change": 16
+                  "percent_change": 30
                 },
                 {
                   "effect_type": "max_energy",
-                  "percent_change": -2
+                  "percent_change": -3
                 },
                 {
                   "effect_type": "xp_reward",
@@ -2578,11 +2646,11 @@
               "effects": [
                 {
                   "effect_type": "damage",
-                  "percent_change": -1
+                  "percent_change": -3
                 },
                 {
                   "effect_type": "max_energy",
-                  "percent_change": 1
+                  "percent_change": 24
                 },
                 {
                   "effect_type": "nums_reward",
@@ -2618,11 +2686,11 @@
               "effects": [
                 {
                   "effect_type": "damage",
-                  "percent_change": -1
+                  "percent_change": -2
                 },
                 {
                   "effect_type": "max_energy",
-                  "percent_change": 1
+                  "percent_change": 22
                 },
                 {
                   "effect_type": "xp_reward",
@@ -2684,11 +2752,11 @@
               "effects": [
                 {
                   "effect_type": "damage",
-                  "percent_change": -2
+                  "percent_change": -3
                 },
                 {
                   "effect_type": "defense",
-                  "percent_change": 13
+                  "percent_change": 30
                 },
                 {
                   "effect_type": "nums_reward",
@@ -2724,15 +2792,15 @@
               "effects": [
                 {
                   "effect_type": "damage",
-                  "percent_change": -1
+                  "percent_change": -3
                 },
                 {
                   "effect_type": "max_energy",
-                  "percent_change": 1
+                  "percent_change": 24
                 },
                 {
                   "effect_type": "nums_reward",
-                  "percent_change": 13
+                  "percent_change": 14
                 }
               ]
             },
@@ -2764,11 +2832,11 @@
               "effects": [
                 {
                   "effect_type": "damage",
-                  "percent_change": -1
+                  "percent_change": -3
                 },
                 {
                   "effect_type": "max_energy",
-                  "percent_change": 1
+                  "percent_change": 22
                 },
                 {
                   "effect_type": "nums_reward",
@@ -2870,11 +2938,11 @@
               "effects": [
                 {
                   "effect_type": "damage",
-                  "percent_change": -1
+                  "percent_change": -3
                 },
                 {
                   "effect_type": "max_energy",
-                  "percent_change": 1
+                  "percent_change": 24
                 },
                 {
                   "effect_type": "nums_reward",
@@ -2910,11 +2978,11 @@
               "effects": [
                 {
                   "effect_type": "damage",
-                  "percent_change": -1
+                  "percent_change": -2
                 },
                 {
                   "effect_type": "max_energy",
-                  "percent_change": 1
+                  "percent_change": 22
                 },
                 {
                   "effect_type": "xp_reward",

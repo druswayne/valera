@@ -593,6 +593,22 @@ body { font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Times New Ro
     -webkit-user-select: none;
     -moz-user-select: none;
     -ms-user-select: none;
+    background-color: #14110e;
+    background-image:
+        radial-gradient(ellipse 48% 38% at 8% 14%, rgba(70,64,58,0.28), transparent 68%),
+        radial-gradient(ellipse 36% 42% at 92% 18%, rgba(42,38,34,0.32), transparent 70%),
+        radial-gradient(ellipse 44% 34% at 18% 86%, rgba(58,52,46,0.26), transparent 72%),
+        radial-gradient(ellipse 40% 46% at 84% 82%, rgba(36,32,28,0.34), transparent 66%),
+        radial-gradient(ellipse 28% 22% at 48% 8%, rgba(64,58,52,0.18), transparent 74%),
+        radial-gradient(ellipse 32% 26% at 62% 94%, rgba(40,36,32,0.30), transparent 70%),
+        radial-gradient(ellipse 22% 30% at 4% 52%, rgba(54,48,44,0.22), transparent 68%),
+        radial-gradient(ellipse 26% 20% at 97% 48%, rgba(46,42,38,0.26), transparent 72%),
+        url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.018' numOctaves='3' seed='9' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.18'/%3E%3C/svg%3E");
+    background-size: auto, auto, auto, auto, auto, auto, auto, auto, 220px 220px;
+}
+
+.territory-map .map-fog-layer {
+    pointer-events: none;
 }
 
 .map-viewport:active,
@@ -611,6 +627,7 @@ body { font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Times New Ro
     width: 100%;
     height: auto;
     vertical-align: top;
+    overflow: visible;
 }
 
 .territory-map .region {
@@ -1554,44 +1571,242 @@ body { font-family: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Times New Ro
 .energy-modal-box {
     background: linear-gradient(180deg, #f4e4bc 0%, #e8d5a3 100%);
     border-radius: 4px;
-    padding: 24px 28px;
-    max-width: 360px;
+    padding: 16px 18px;
+    max-width: 320px;
     width: 100%;
     box-shadow: 0 0 0 3px #5c4033, 0 12px 40px rgba(0,0,0,0.5);
     border: 2px solid #3d2914;
     color: #2c1810;
 }
 .energy-modal-box h3 {
-    margin: 0 0 12px;
+    margin: 0 0 8px;
     font-family: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
-    font-size: 1.2rem;
+    font-size: 1.05rem;
     color: #3d2914;
     display: flex;
     align-items: center;
     gap: 8px;
 }
 .energy-modal-box p {
+    margin: 0 0 12px;
+    line-height: 1.35;
+    color: #2c1810;
+    font-size: 0.92rem;
+}
+.energy-modal-box .energy-modal-ok {
+    width: 100%;
+    padding: 8px 14px;
+    background: linear-gradient(145deg, #5c4033 0%, #4a3520 100%);
+    color: #d4a84b;
+    border: 2px solid #3d2914;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: 'Cinzel', Georgia, serif;
+    letter-spacing: 0.04em;
+    transition: transform 0.1s, box-shadow 0.2s;
+}
+.energy-modal-box .energy-modal-ok:hover {
+    transform: translateY(-2px);
+    color: #e8c86a;
+}
+.energy-modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.energy-modal-box .energy-modal-shop {
+    display: block;
+    width: 100%;
+    padding: 8px 14px;
+    background: linear-gradient(145deg, #8b6914 0%, #6e5210 100%);
+    color: #f4e4bc;
+    border: 2px solid #3d2914;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: 'Cinzel', Georgia, serif;
+    letter-spacing: 0.04em;
+    text-align: center;
+    text-decoration: none;
+    box-sizing: border-box;
+    transition: transform 0.1s, color 0.2s;
+}
+.energy-modal-box .energy-modal-shop:hover {
+    transform: translateY(-2px);
+    color: #fff4d0;
+}
+
+/* Контекстные подсказки на карте и в осаде */
+.territory-hint {
+    position: fixed;
+    left: 50%;
+    bottom: 88px;
+    transform: translateX(-50%) translateY(12px);
+    z-index: 1006;
+    width: min(340px, calc(100vw - 20px));
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s, visibility 0.25s;
+}
+.territory-hint.show {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+}
+.territory-hint-card {
+    background: linear-gradient(180deg, #f4e4bc 0%, #e8d5a3 100%);
+    border: 2px solid #3d2914;
+    border-radius: 4px;
+    box-shadow: 0 0 0 2px #5c4033, 0 8px 24px rgba(0,0,0,0.45);
+    color: #2c1810;
+    padding: 8px 10px 7px;
+}
+.territory-hint-card h3 {
+    margin: 0 0 3px;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.86rem;
+    color: #3d2914;
+}
+.territory-hint-card p {
+    margin: 0 0 7px;
+    line-height: 1.3;
+    color: #2c1810;
+    font-size: 0.78rem;
+}
+.territory-hint-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.territory-hint-primary,
+.territory-hint-ok {
+    padding: 5px 9px;
+    border-radius: 3px;
+    font-size: 0.74rem;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: 'Cinzel', Georgia, serif;
+    letter-spacing: 0.03em;
+    text-decoration: none;
+    text-align: center;
+    box-sizing: border-box;
+}
+.territory-hint-primary {
+    background: linear-gradient(145deg, #8b6914 0%, #6e5210 100%);
+    color: #f4e4bc;
+    border: 1px solid #3d2914;
+}
+.territory-hint-ok {
+    background: linear-gradient(145deg, #5c4033 0%, #4a3520 100%);
+    color: #d4a84b;
+    border: 1px solid #3d2914;
+}
+.territory-hint-mute {
+    margin-left: auto;
+    padding: 0;
+    background: transparent;
+    color: #5c4033;
+    border: 0;
+    font-size: 0.7rem;
+    font-family: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+}
+.territory-hint-primary:hover,
+.territory-hint-ok:hover {
+    transform: translateY(-1px);
+}
+.territory-hint-mute:hover {
+    color: #3d2914;
+}
+body.siege-locked .territory-hint {
+    top: 186px;
+    bottom: auto;
+    transform: translateX(-50%) translateY(-8px);
+}
+body.siege-locked .territory-hint.show {
+    transform: translateX(-50%) translateY(0);
+}
+
+.guest-register-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1004;
+    padding: 20px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s, visibility 0.25s;
+}
+.guest-register-modal-overlay.open {
+    opacity: 1;
+    visibility: visible;
+}
+.guest-register-modal-box {
+    background: linear-gradient(180deg, #f4e4bc 0%, #e8d5a3 100%);
+    border-radius: 4px;
+    padding: 24px 28px;
+    max-width: 400px;
+    width: 100%;
+    box-shadow: 0 0 0 3px #5c4033, 0 12px 40px rgba(0,0,0,0.5);
+    border: 2px solid #3d2914;
+    color: #2c1810;
+}
+.guest-register-modal-box h3 {
+    margin: 0 0 12px;
+    font-family: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
+    font-size: 1.2rem;
+    color: #3d2914;
+}
+.guest-register-modal-box p {
     margin: 0 0 20px;
     line-height: 1.5;
     color: #2c1810;
 }
-.energy-modal-box .energy-modal-ok {
+.guest-register-modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.guest-register-modal-box .guest-register-primary,
+.guest-register-modal-box .guest-register-secondary,
+.guest-register-modal-box .guest-register-later {
     width: 100%;
     padding: 12px 24px;
-    background: linear-gradient(145deg, #5c4033 0%, #4a3520 100%);
-    color: #d4a84b;
-    border: 2px solid #3d2914;
     border-radius: 4px;
     font-size: 1rem;
     font-weight: bold;
     cursor: pointer;
     font-family: 'Cinzel', Georgia, serif;
     letter-spacing: 0.05em;
-    transition: transform 0.1s, box-shadow 0.2s;
+    text-align: center;
+    text-decoration: none;
+    box-sizing: border-box;
 }
-.energy-modal-box .energy-modal-ok:hover {
-    transform: translateY(-2px);
-    color: #e8c86a;
+.guest-register-modal-box .guest-register-primary {
+    background: linear-gradient(145deg, #5c4033 0%, #4a3520 100%);
+    color: #d4a84b;
+    border: 2px solid #3d2914;
+}
+.guest-register-modal-box .guest-register-secondary,
+.guest-register-modal-box .guest-register-later {
+    background: transparent;
+    color: #3d2914;
+    border: 2px solid #8b6914;
+}
+.guest-register-modal-box .guest-register-primary:hover,
+.guest-register-modal-box .guest-register-secondary:hover,
+.guest-register-modal-box .guest-register-later:hover {
+    transform: translateY(-1px);
 }
 
 /* Плавающая кнопка чата с кланом */
@@ -1889,6 +2104,12 @@ body.siege-locked { overflow: hidden; }
     overflow: hidden;
     background: #16294a;
 }
+.siege-battlefield.tod-night { background: #070d1c; }
+.siege-battlefield.tod-dawn { background: #3a2a48; }
+.siege-battlefield.tod-morning { background: #6ea0c8; }
+.siege-battlefield.tod-day { background: #4f8fbf; }
+.siege-battlefield.tod-dusk { background: #16294a; }
+.siege-battlefield.tod-evening { background: #1a1638; }
 .siege-battlefield svg {
     width: 100%;
     height: 100%;
@@ -1929,6 +2150,18 @@ body.siege-locked { overflow: hidden; }
 @keyframes sg-burn { 0%, 100% { transform: scaleY(0.92); } 50% { transform: scaleY(1.14); } }
 .sg-fly { animation: sg-fly 5.5s ease-in-out infinite; }
 @keyframes sg-fly { 0%, 100% { opacity: 0.2; transform: translateY(0); } 50% { opacity: 0.85; transform: translateY(-14px); } }
+.sg-moon-glow { animation: sg-sun 8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.sg-rain line { animation: sg-rain 0.7s linear infinite; }
+.sg-rain line:nth-child(2n) { animation-duration: 0.55s; animation-delay: -0.2s; }
+.sg-rain line:nth-child(3n) { animation-duration: 0.82s; animation-delay: -0.4s; }
+@keyframes sg-rain { from { transform: translate(-18px, -40px); } to { transform: translate(18px, 80px); } }
+.sg-snow circle { animation: sg-snow 6.5s linear infinite; }
+.sg-snow circle:nth-child(2n) { animation-duration: 8s; animation-delay: -2s; }
+.sg-snow circle:nth-child(3n) { animation-duration: 7.2s; animation-delay: -4s; }
+@keyframes sg-snow { from { transform: translate(0, -30px); } to { transform: translate(24px, 680px); } }
+.sg-mist { animation: sg-mist 11s ease-in-out infinite; }
+@keyframes sg-mist { 0%, 100% { opacity: 0.18; } 50% { opacity: 0.34; } }
+.sg-window-night { filter: drop-shadow(0 0 4px #ffca7a); }
 .sg-soldier { transform-box: fill-box; transform-origin: center bottom; animation: sg-idle 3.2s ease-in-out infinite; }
 .sg-soldier.s2 { animation-delay: -0.6s; }
 .sg-soldier.s3 { animation-delay: -1.3s; }
@@ -1985,7 +2218,8 @@ body.siege-locked { overflow: hidden; }
 .siege-sound { margin-right: 8px; }
 @media (prefers-reduced-motion: reduce) {
     .sg-cloud, .sg-sun-glow, .sg-ray, .sg-star, .sg-pennant, .sg-glint,
-    .sg-grass, .sg-flame, .sg-fly, .sg-soldier, .sg-bird, .sg-wing { animation: none; }
+    .sg-grass, .sg-flame, .sg-fly, .sg-soldier, .sg-bird, .sg-wing,
+    .sg-moon-glow, .sg-rain line, .sg-snow circle, .sg-mist { animation: none; }
     .siege-bar.is-low #siegeBarFill { animation: none; }
 }
 .siege-bars {
@@ -2237,7 +2471,12 @@ body.siege-locked { overflow: hidden; }
     .task-modal { margin: 16px; max-height: calc(100vh - 32px); }
     .task-modal-footer .submit-task-btn { min-height: 44px; }
     .energy-modal-box { margin: 16px; max-width: calc(100% - 32px); }
-    .energy-modal-box .energy-modal-ok { min-height: 44px; }
+    .energy-modal-box .energy-modal-ok,
+    .energy-modal-box .energy-modal-shop { min-height: 44px; }
+    .territory-hint { bottom: 72px; width: min(320px, calc(100vw - 16px)); }
+    body.siege-locked .territory-hint { top: 186px; bottom: auto; }
+    .territory-hint-primary,
+    .territory-hint-ok { min-height: 32px; }
     .floating-admin-chat-btn { bottom: 16px; left: 16px; width: 52px; height: 52px; font-size: 1.15rem; }
     .floating-chat-btn { bottom: 16px; right: 16px; width: 52px; height: 52px; font-size: 1.4rem; }
     .clan-chat-modal-overlay, .admin-chat-modal-overlay { padding: 12px; align-items: flex-end; justify-content: center; box-sizing: border-box; }
@@ -2261,6 +2500,212 @@ body.siege-locked { overflow: hidden; }
     .siege-charge-btn { min-height: 44px; }
     .task-modal-overlay.in-siege { width: 100%; margin-top: 8px; }
     .task-modal-overlay.in-siege .task-modal { max-height: min(46vh, 360px); }
+    .territory-events-bar { padding: 0 10px; }
+    .territory-events-rod { width: 16px; }
+    .territory-events-sheet { padding: 12px 12px 10px; }
+    .territory-events-history-btn { width: 100%; min-height: 40px; }
+    .territory-events-foot { flex-direction: column; align-items: stretch; }
+}
+
+.territory-events-bar {
+    width: 0;
+    min-width: 100%;
+    max-width: 920px;
+    margin: 0 auto 18px;
+    display: flex;
+    align-items: stretch;
+    box-sizing: border-box;
+    padding: 0 18px;
+    filter: drop-shadow(0 8px 14px rgba(0,0,0,0.38));
+}
+.territory-events-bar.is-fresh .territory-events-sheet {
+    box-shadow: inset 0 0 0 1px rgba(139,105,20,0.45), 0 0 18px rgba(212,168,75,0.28);
+}
+.territory-events-rod {
+    flex: 0 0 22px;
+    width: 22px;
+    border-radius: 11px;
+    background:
+        linear-gradient(90deg, #6a4a22 0%, #c4a15a 18%, #f0d89a 38%, #a67c32 62%, #5a3b16 100%);
+    box-shadow:
+        inset 2px 0 3px rgba(255,236,180,0.35),
+        inset -3px 0 5px rgba(40,22,8,0.45),
+        0 2px 4px rgba(0,0,0,0.35);
+    position: relative;
+    z-index: 2;
+}
+.territory-events-rod::before,
+.territory-events-rod::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    width: 28px;
+    height: 10px;
+    margin-left: -14px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #f3e0a8 0%, #b8893a 55%, #5c3d16 100%);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.4);
+}
+.territory-events-rod::before { top: -4px; }
+.territory-events-rod::after { bottom: -4px; }
+.territory-events-sheet {
+    flex: 1;
+    min-width: 0;
+    margin: 0 -8px;
+    padding: 14px 22px 12px;
+    color: #3b2714;
+    background-color: #e8d3a4;
+    background-image:
+        radial-gradient(ellipse at 12% 18%, rgba(255,248,220,0.55) 0%, transparent 42%),
+        radial-gradient(ellipse at 88% 82%, rgba(166,124,58,0.18) 0%, transparent 46%),
+        repeating-linear-gradient(0deg, rgba(120,84,36,0.035) 0 1px, transparent 1px 3px),
+        linear-gradient(180deg, #f3e2b8 0%, #e6cf9a 48%, #dcc48c 100%);
+    border-top: 1px solid rgba(120,84,36,0.28);
+    border-bottom: 1px solid rgba(90,58,22,0.35);
+    box-shadow:
+        inset 18px 0 18px -16px rgba(90,58,22,0.35),
+        inset -18px 0 18px -16px rgba(90,58,22,0.35),
+        inset 0 10px 16px -12px rgba(255,248,220,0.7),
+        inset 0 -12px 16px -12px rgba(120,84,36,0.28);
+    position: relative;
+    z-index: 1;
+}
+.territory-events-kicker {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.74rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #7a5420;
+    margin-bottom: 6px;
+    text-align: center;
+}
+.territory-events-text {
+    margin: 0;
+    color: #3a2412;
+    font-size: 1.02rem;
+    line-height: 1.45;
+    text-align: center;
+}
+.territory-events-bar.tone-negative .territory-events-text { color: #6a2c1c; }
+.territory-events-bar.tone-positive .territory-events-text { color: #2f4a22; }
+.territory-events-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+}
+.territory-events-time {
+    color: #7a5a32;
+    font-size: 0.8rem;
+    font-style: italic;
+}
+.territory-events-history-btn {
+    flex-shrink: 0;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid #8b6914;
+    background:
+        radial-gradient(circle at 30% 25%, #f6e3b2 0%, #d4a84b 42%, #8b6914 100%);
+    color: #3d2914;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.76rem;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255,246,210,0.7), 0 1px 3px rgba(0,0,0,0.28);
+}
+.territory-events-history-btn:hover {
+    filter: brightness(1.06);
+}
+.territory-events-modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 99990;
+    padding: 16px;
+}
+.territory-events-modal-overlay.open {
+    display: flex;
+}
+.territory-events-modal {
+    width: min(560px, 100%);
+    max-height: min(80vh, 640px);
+    display: flex;
+    flex-direction: column;
+    background-color: #e8d3a4;
+    background-image:
+        radial-gradient(ellipse at 18% 12%, rgba(255,248,220,0.6) 0%, transparent 40%),
+        linear-gradient(180deg, #f3e2b8 0%, #e6cf9a 55%, #dcc48c 100%);
+    border: 2px solid #8b6914;
+    border-radius: 4px;
+    color: #2c1810;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.5), inset 0 0 0 6px rgba(139,105,20,0.18);
+    position: relative;
+    padding: 20px 18px 14px;
+}
+.territory-events-modal h3 {
+    margin: 0 28px 12px 0;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 1.05rem;
+    color: #5a3b16;
+    text-align: center;
+}
+.territory-events-modal-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 32px;
+    height: 32px;
+    border: none;
+    background: transparent;
+    color: #5a3b16;
+    font-size: 1.4rem;
+    cursor: pointer;
+    line-height: 1;
+}
+.territory-events-history-list {
+    overflow-y: auto;
+    min-height: 160px;
+    max-height: min(62vh, 520px);
+    padding-right: 4px;
+}
+.territory-events-history-item {
+    padding: 10px 10px 10px 12px;
+    margin-bottom: 8px;
+    background: rgba(255,248,220,0.28);
+    border-radius: 2px;
+    border-bottom: 1px dashed rgba(122,84,32,0.35);
+}
+.territory-events-history-item.tone-negative { border-left: 3px solid #8a4030; }
+.territory-events-history-item.tone-positive { border-left: 3px solid #4f7a38; }
+.territory-events-history-meta {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: #7a5a32;
+    font-style: italic;
+    margin-bottom: 4px;
+}
+.territory-events-history-title {
+    font-family: 'Cinzel', Georgia, serif;
+    font-weight: bold;
+    color: #5a3b16;
+    margin-bottom: 4px;
+}
+.territory-events-history-message {
+    margin: 0;
+    font-size: 0.94rem;
+    line-height: 1.4;
+    color: #3a2412;
+}
+.territory-events-history-empty {
+    margin: 12px 0;
+    color: #7a5a32;
+    text-align: center;
 }
 </style>
 {% endblock %}
@@ -2313,6 +2758,7 @@ body.siege-locked { overflow: hidden; }
     </div>
     {% endif %}
 
+    {% if not guest_trial_enabled %}
     <div class="territory-player-card">
         {% if user_logged_in and (is_authenticated or (not capture_enabled and capture_start_time_iso)) %}
         {% if avatar_url %}
@@ -2384,7 +2830,7 @@ body.siege-locked { overflow: hidden; }
                 <span><strong>Атака:</strong> <span id="playerCardDamage">{{ current_user.damage }}</span></span>
                 <span><strong>Защита:</strong> <span id="playerCardDefense">{{ current_user.defense }}</span></span>
                 {% if current_energy is not none and energy_max is not none %}
-                <span class="territory-player-energy" title="Энергия: 1 за задачу. Восстанавливается каждые 30 мин (+20% от макс.).">⚡ <span id="energyDisplay">{{ current_energy }}</span>/<span id="energyMaxDisplay">{{ energy_max }}</span></span>
+                <span class="territory-player-energy" title="Энергия: 1 за задачу. Восстанавливается каждые 30 мин (+20% от макс.). Можно купить в лавке личного кабинета.">⚡ <span id="energyDisplay">{{ current_energy }}</span>/<span id="energyMaxDisplay">{{ energy_max }}</span></span>
                 {% endif %}
             </div>
         </div>
@@ -2447,11 +2893,25 @@ body.siege-locked { overflow: hidden; }
         </a>
         {% endif %}
     </div>
+    {% endif %}
+
+    <div class="territory-events-bar{% if latest_world_event %} tone-{{ latest_world_event.tone }}{% endif %}" id="territoryEventsBar">
+        <span class="territory-events-rod territory-events-rod-left" aria-hidden="true"></span>
+        <div class="territory-events-sheet">
+            <div class="territory-events-kicker">Вести земель</div>
+            <p class="territory-events-text" id="territoryEventsLatestText">{% if latest_world_event %}{{ latest_world_event.message }}{% else %}Пока нет вестей с земель. События появятся, когда на карте что-то произойдёт.{% endif %}</p>
+            <div class="territory-events-foot">
+                <time class="territory-events-time" id="territoryEventsLatestTime">{% if latest_world_event %}{{ latest_world_event.created_at_display }}{% endif %}</time>
+                <button type="button" class="territory-events-history-btn" id="territoryEventsHistoryBtn">История</button>
+            </div>
+        </div>
+        <span class="territory-events-rod territory-events-rod-right" aria-hidden="true"></span>
+    </div>
 
     <div class="map-wrap">
         <div class="map-viewport" id="mapViewport">
             <div class="map-pan-zoom" id="mapPanZoom">
-        <svg class="territory-map" id="territoryMap" viewBox="0 0 615 396" xmlns="http://www.w3.org/2000/svg">
+        <svg class="territory-map" id="territoryMap" viewBox="0 0 615 396" overflow="visible" xmlns="http://www.w3.org/2000/svg">
             <defs>
                 <linearGradient id="neutralGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                     <stop offset="0%" style="stop-color:#b8a088"/>
@@ -2463,7 +2923,35 @@ body.siege-locked { overflow: hidden; }
                 <clipPath id="heraldryCircleClip" clipPathUnits="objectBoundingBox">
                     <circle cx="0.5" cy="0.5" r="0.5"/>
                 </clipPath>
+                <filter id="mapFogCloudBlur" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur stdDeviation="14"/>
+                </filter>
+                <filter id="mapFogWispBlur" x="-60%" y="-60%" width="220%" height="220%">
+                    <feGaussianBlur stdDeviation="7"/>
+                </filter>
+                <filter id="mapFogEdgeBlur" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="6"/>
+                </filter>
+                <filter id="mapFogNoise" x="-40%" y="-40%" width="180%" height="180%">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.007 0.01" numOctaves="3" seed="11" result="noise"/>
+                    <feColorMatrix in="noise" type="matrix" values="
+                        0 0 0 0 0.28
+                        0 0 0 0 0.26
+                        0 0 0 0 0.23
+                        0 0 0 0.28 0" result="mist"/>
+                    <feGaussianBlur in="mist" stdDeviation="2.6"/>
+                </filter>
+                <filter id="mapFogNoiseDense" x="-40%" y="-40%" width="180%" height="180%">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.012 0.009" numOctaves="3" seed="27" result="noise"/>
+                    <feColorMatrix in="noise" type="matrix" values="
+                        0 0 0 0 0.12
+                        0 0 0 0 0.11
+                        0 0 0 0 0.10
+                        0 0 0 0.40 0" result="shade"/>
+                    <feGaussianBlur in="shade" stdDeviation="3.2"/>
+                </filter>
             </defs>
+            <g id="mapFogLayer" class="map-fog-layer" aria-hidden="true"></g>
             <g id="regionsGroup">
                 <g class="region" data-region-id="0" data-region-code="BG-01" data-region-name="Blagoevgrad">
                     <path id="BG-01" title="Blagoevgrad" class="region-path" d="M110.46,284.93L116.27,284.7L118.87,282.67L122.77,271.07L129.34,271.07L131.26,274.9L134.64,276.43L137.17,275.7L136.37,271.97L139.09,271.97L139.09,271.97L138.36,276.95L140.57,278.28L141.62,289.66L143.98,291.5L140.04,293.83L136.48,298.42L138.95,315.62L141.3,318.26L147.32,320.38L157.65,327.04L170.98,339.22L170.98,339.22L172.04,341.49L168.87,345.94L166.89,358.15L166.89,358.15L167.93,365.71L165.61,367.55L163.28,367.38L162.46,365.65L158.1,369.47L152.28,363.95L150.15,367.88L141.19,369.65L137.83,374.94L128.85,373.14L125.97,377.19L123.16,377.62L119.55,375.72L116.63,376.13L114.43,373.87L105.72,373.67L102.42,374.26L96.39,379.04L94.4,374.49L90.6,374.42L85.64,377.7L85.5,381.18L83.13,384.34L76.5,385.82L71.21,385.69L65.67,383.05L57.05,382.48L59.54,380.39L59.72,375.24L58.3,372.16L60.91,368.44L58.93,362.15L60.32,353.42L58.31,350.06L57.89,344.12L58.93,342.35L61.44,342.17L62.28,338.92L66.24,333.91L63.92,326.6L59.48,325.67L56.77,316.1L54.75,312.31L53.42,312.2L52.68,307.11L50.72,304.47L50.17,294.19L50.17,294.19L54.09,292.3L56.18,282.69L58.06,281.32L60.54,287.31L64.29,287.14L66.54,290.08L76.01,287.7L82.06,283L97.71,287.38L100.75,289.57L107.43,287.76z"/>
@@ -2583,30 +3071,30 @@ body.siege-locked { overflow: hidden; }
                 </div>
                 <button type="button" class="territory-clan-marker-btn territory-structure-build-btn" id="territoryStructureBuildBtn">🏗 Выбрать тип постройки</button>
                 <div class="territory-structure-choice" id="territoryStructureChoice" style="display: none;">
-                    <button type="button" class="territory-structure-card territory-structure-type-btn" data-type="village" data-cost="4000" data-income="500">
+                    <button type="button" class="territory-structure-card territory-structure-type-btn" data-type="village" data-cost="4000" data-income="450">
                         <img class="territory-structure-card-icon" src="{{ url_for('static', filename='village.png') }}" alt="" width="40" height="40">
                         <div class="territory-structure-card-body">
                             <span class="territory-structure-card-name">Деревня</span>
-                            <span class="territory-structure-card-income">+500 Нум каждые 2 ч</span>
+                            <span class="territory-structure-card-income">+450 Нум каждые 2 ч</span>
                             <span class="territory-structure-card-cost">Стоимость: 4 000 Нум</span>
                         </div>
                     </button>
-                    <button type="button" class="territory-structure-card territory-structure-type-btn" data-type="fortress" data-cost="7000" data-income="1000">
+                    <button type="button" class="territory-structure-card territory-structure-type-btn" data-type="fortress" data-cost="8000" data-income="700">
                         <img class="territory-structure-card-icon" src="{{ url_for('static', filename='fortress.png') }}" alt="" width="40" height="40">
                         <div class="territory-structure-card-body">
                             <span class="territory-structure-card-name">Крепость</span>
-                            <span class="territory-structure-card-income">+1 000 Нум каждые 2 ч</span>
+                            <span class="territory-structure-card-income">+700 Нум каждые 2 ч</span>
                             <span class="territory-structure-card-combat">В бою: враги бьют по прочности на 10% слабее; защитники дают на 10% больше очков защиты</span>
-                            <span class="territory-structure-card-cost">Стоимость: 7 000 Нум</span>
+                            <span class="territory-structure-card-cost">Стоимость: 8 000 Нум</span>
                         </div>
                     </button>
-                    <button type="button" class="territory-structure-card territory-structure-type-btn" data-type="castle" data-cost="10000" data-income="2000">
+                    <button type="button" class="territory-structure-card territory-structure-type-btn" data-type="castle" data-cost="14000" data-income="1000">
                         <img class="territory-structure-card-icon" src="{{ url_for('static', filename='castle.png') }}" alt="" width="40" height="40">
                         <div class="territory-structure-card-body">
                             <span class="territory-structure-card-name">Замок</span>
-                            <span class="territory-structure-card-income">+2 000 Нум каждые 2 ч</span>
+                            <span class="territory-structure-card-income">+1 000 Нум каждые 2 ч</span>
                             <span class="territory-structure-card-combat">В бою: враги бьют по прочности на 20% слабее; защитники дают на 20% больше очков защиты</span>
-                            <span class="territory-structure-card-cost">Стоимость: 10 000 Нум</span>
+                            <span class="territory-structure-card-cost">Стоимость: 14 000 Нум</span>
                         </div>
                     </button>
                 </div>
@@ -2684,9 +3172,10 @@ body.siege-locked { overflow: hidden; }
                         <stop offset="0" stop-color="#4d8ba0"/>
                         <stop offset="1" stop-color="#1d4257"/>
                     </linearGradient>
-                    <pattern id="sgMason" width="46" height="26" patternUnits="userSpaceOnUse">
-                        <path d="M0 26H46M0 0V26M23 0V26" stroke="#000" stroke-opacity="0.16" stroke-width="2" fill="none"/>
-                        <path d="M0 1H46" stroke="#fff" stroke-opacity="0.12" stroke-width="1"/>
+                    <pattern id="sgMason" width="42" height="22" patternUnits="userSpaceOnUse">
+                        <path d="M0 22H42M0 11H42" stroke="#1a140e" stroke-opacity="0.28" stroke-width="1.6" fill="none"/>
+                        <path d="M0 0V11M21 11V22" stroke="#1a140e" stroke-opacity="0.18" stroke-width="1.4" fill="none"/>
+                        <path d="M0 1.2H42" stroke="#fff" stroke-opacity="0.1" stroke-width="1"/>
                     </pattern>
                     <radialGradient id="sgFlame" cx="50%" cy="80%" r="60%">
                         <stop offset="0" stop-color="#fff0b3"/>
@@ -2702,7 +3191,7 @@ body.siege-locked { overflow: hidden; }
                     </radialGradient>
                     <clipPath id="sgMoatClip"><path d="M930 508 Q1250 496 1570 508 L1570 552 Q1250 566 930 552 Z"/></clipPath>
                 </defs>
-                <rect width="1600" height="640" fill="url(#sgSky)"/>
+                <rect id="sgSkyRect" width="1600" height="640" fill="url(#sgSky)"/>
                 <g id="sgStars">
                     <circle class="sg-star" cx="120" cy="36" r="1.2" fill="#fff6dc"/>
                     <circle class="sg-star" cx="260" cy="70" r="1.2" fill="#fff6dc"/>
@@ -2712,69 +3201,108 @@ body.siege-locked { overflow: hidden; }
                     <circle class="sg-star" cx="1180" cy="78" r="1.2" fill="#fff6dc"/>
                     <circle class="sg-star" cx="1360" cy="30" r="1.2" fill="#fff6dc"/>
                     <circle class="sg-star" cx="1500" cy="64" r="1.2" fill="#fff6dc"/>
+                    <circle class="sg-star" cx="80" cy="110" r="1" fill="#fff6dc"/>
+                    <circle class="sg-star" cx="720" cy="48" r="1.1" fill="#fff6dc"/>
+                    <circle class="sg-star" cx="860" cy="22" r="1.3" fill="#fff6dc"/>
+                    <circle class="sg-star" cx="1440" cy="96" r="1" fill="#fff6dc"/>
                 </g>
-                <g transform="translate(870 150)">
+                <g id="sgSun" transform="translate(870 150)">
                     <circle class="sg-sun-glow" r="150" fill="url(#sgSunGlow)"/>
                     <circle r="36" fill="url(#sgSunCore)"/>
                 </g>
-                <polygon class="sg-ray" points="870,150 290,470 470,470" fill="#f6c479"/>
-                <polygon class="sg-ray sg-ray-b" points="870,150 560,500 780,470" fill="#fff6dc"/>
+                <g id="sgMoon" transform="translate(1180 92)" opacity="0">
+                    <circle class="sg-moon-glow" r="70" fill="#dce7ff" opacity="0.18"/>
+                    <circle r="26" fill="#e8eefc"/>
+                    <circle cx="10" cy="-6" r="22" fill="#0b1428" opacity="0.28"/>
+                </g>
+                <polygon id="sgRayA" class="sg-ray" points="870,150 290,470 470,470" fill="#f6c479"/>
+                <polygon id="sgRayB" class="sg-ray sg-ray-b" points="870,150 560,500 780,470" fill="#fff6dc"/>
                 <g transform="translate(180 90)"><g class="sg-cloud c1">
-                    <ellipse cx="0" cy="10" rx="70" ry="18" fill="#f6e7cf"/>
-                    <ellipse cx="40" cy="0" rx="46" ry="22" fill="#fff6ea"/>
+                    <ellipse class="sg-cloud-a" cx="0" cy="10" rx="70" ry="18" fill="#f6e7cf"/>
+                    <ellipse class="sg-cloud-b" cx="40" cy="0" rx="46" ry="22" fill="#fff6ea"/>
                 </g></g>
                 <g transform="translate(620 54)"><g class="sg-cloud c2">
-                    <ellipse cx="0" cy="12" rx="90" ry="16" fill="#f3d7b4"/>
-                    <ellipse cx="36" cy="0" rx="40" ry="18" fill="#fff1dc"/>
+                    <ellipse class="sg-cloud-a" cx="0" cy="12" rx="90" ry="16" fill="#f3d7b4"/>
+                    <ellipse class="sg-cloud-b" cx="36" cy="0" rx="40" ry="18" fill="#fff1dc"/>
                 </g></g>
                 <g transform="translate(1100 100)"><g class="sg-cloud c3">
-                    <ellipse cx="0" cy="8" rx="60" ry="14" fill="#f6e7cf"/>
-                    <ellipse cx="28" cy="0" rx="34" ry="16" fill="#fff6ea"/>
+                    <ellipse class="sg-cloud-a" cx="0" cy="8" rx="60" ry="14" fill="#f6e7cf"/>
+                    <ellipse class="sg-cloud-b" cx="28" cy="0" rx="34" ry="16" fill="#fff6ea"/>
                 </g></g>
-                <g class="sg-bird">
+                <g id="sgBirds" class="sg-bird">
                     <path class="sg-wing" d="M40 70 l14 8 l14 -8" fill="none" stroke="#1a2438" stroke-width="2"/>
                     <path class="sg-wing" d="M78 78 l12 7 l12 -7" fill="none" stroke="#1a2438" stroke-width="2"/>
                 </g>
-                <path d="M0 300 L180 210 L340 280 L520 190 L700 270 L860 200 L1040 280 L1240 210 L1420 270 L1600 220 V360 H0 Z" fill="#2c4a63"/>
-                <path d="M0 340 L220 250 L420 330 L640 240 L860 320 L1100 250 L1320 330 L1600 260 V400 H0 Z" fill="#35566b"/>
-                <path d="M0 430 Q280 340 560 420 T1120 400 T1600 430 V520 H0 Z" fill="#3a5f40"/>
-                <path d="M0 470 Q360 390 720 460 T1600 450 V560 H0 Z" fill="#4d7a50"/>
-                <path d="M0 470 Q360 390 720 460 T1600 450" fill="none" stroke="#d9a441" stroke-opacity="0.22" stroke-width="8"/>
+                <path id="sgMountFar" d="M0 300 L180 210 L340 280 L520 190 L700 270 L860 200 L1040 280 L1240 210 L1420 270 L1600 220 V360 H0 Z" fill="#2c4a63"/>
+                <path id="sgMountNear" d="M0 340 L220 250 L420 330 L640 240 L860 320 L1100 250 L1320 330 L1600 260 V400 H0 Z" fill="#35566b"/>
+                <path id="sgHillFar" d="M0 430 Q280 340 560 420 T1120 400 T1600 430 V520 H0 Z" fill="#3a5f40"/>
+                <path id="sgHillNear" d="M0 470 Q360 390 720 460 T1600 450 V560 H0 Z" fill="#4d7a50"/>
+                <path id="sgHillRim" d="M0 470 Q360 390 720 460 T1600 450" fill="none" stroke="#d9a441" stroke-opacity="0.22" stroke-width="8"/>
+                <g id="sgLandPines" opacity="0">
+                    <g fill="#1f3a2c">
+                        <polygon points="70,455 92,392 114,455"/><polygon points="78,430 92,378 106,430"/>
+                        <polygon points="150,468 176,398 202,468"/><polygon points="160,440 176,384 192,440"/>
+                        <polygon points="250,450 270,400 290,450"/>
+                        <polygon points="1480,458 1504,390 1528,458"/><polygon points="1490,432 1504,376 1518,432"/>
+                        <polygon points="1560,470 1582,408 1604,470"/>
+                    </g>
+                </g>
+                <g id="sgLandRocks" opacity="0">
+                    <polygon points="40,500 90,430 150,500" fill="#5a564c"/>
+                    <polygon points="90,430 150,500 118,500" fill="#3d3a34"/>
+                    <polygon points="200,512 248,448 310,512" fill="#6a6558"/>
+                    <polygon points="1450,508 1510,438 1578,508" fill="#5a564c"/>
+                    <polygon points="1510,438 1578,508 1540,508" fill="#3d3a34"/>
+                </g>
+                <g id="sgLandAutumn" opacity="0">
+                    <g>
+                        <rect x="86" y="430" width="8" height="42" fill="#4a341e"/>
+                        <circle cx="90" cy="424" r="22" fill="#b85a28"/>
+                        <rect x="168" y="438" width="7" height="38" fill="#4a341e"/>
+                        <circle cx="171" cy="430" r="18" fill="#c4782a"/>
+                        <rect x="1490" y="434" width="8" height="40" fill="#4a341e"/>
+                        <circle cx="1494" cy="426" r="20" fill="#a84820"/>
+                    </g>
+                </g>
                 <rect x="0" y="470" width="1600" height="170" fill="url(#sgGround)"/>
                 <path d="M80 530 Q420 500 760 520 T1280 500" fill="none" stroke="#a3814f" stroke-opacity="0.4" stroke-width="28" stroke-linecap="round"/>
                 <path d="M120 536 Q460 512 800 528" fill="none" stroke="#4a341e" stroke-opacity="0.35" stroke-width="3"/>
                 <g id="siegeCastleShake">
                     <ellipse cx="1220" cy="498" rx="300" ry="16" fill="#1a0c04" opacity="0.22"/>
-                    <polygon points="1150,250 1240,168 1330,250" fill="url(#sgRoof)"/>
-                    <polygon points="1240,168 1330,250 1240,250" fill="#000" opacity="0.22"/>
-                    <rect x="1172" y="250" width="136" height="70" fill="url(#sgWall)"/>
-                    <rect x="1224" y="268" width="16" height="22" fill="#ffca7a"/>
-                    <rect x="1288" y="268" width="16" height="22" fill="#ffca7a"/>
-                    <rect x="1264" y="214" width="14" height="28" fill="#6b5330"/>
-                    <g transform="translate(1271 168)">
+                    <polygon id="sgRoofKeep" points="1150,250 1240,168 1330,250" fill="url(#sgRoof)"/>
+                    <polygon id="sgRoofKeepShade" points="1240,168 1330,250 1240,250" fill="#000" opacity="0.22"/>
+                    <rect class="sg-wall-fill" x="1172" y="250" width="136" height="70" fill="url(#sgWall)"/>
+                    <rect class="sg-window" x="1224" y="268" width="16" height="22" fill="#ffca7a"/>
+                    <rect class="sg-window" x="1288" y="268" width="16" height="22" fill="#ffca7a"/>
+                    <rect id="sgKeepChimney" x="1264" y="214" width="14" height="28" fill="#6b5330"/>
+                    <g id="sgKeepFlagWrap" transform="translate(1271 168)">
                         <g id="sgKeepFlag">
                             <line x1="0" y1="0" x2="0" y2="46" stroke="#4a341e" stroke-width="3"/>
                             <path id="siegeCastleFlag" class="sg-pennant" d="M2 4 h34 l-8 12 l8 12 h-34 z" fill="#8e2a20"/>
                             <path d="M14 10 l5 6 l-5 6 l-5 -6 z" fill="#e0aa4e"/>
                         </g>
                     </g>
-                    <polygon points="950,250 1005,168 1060,250" fill="url(#sgRoof)"/>
-                    <polygon points="1005,168 1060,250 1005,250" fill="#000" opacity="0.22"/>
-                    <polygon points="1380,250 1435,168 1490,250" fill="url(#sgRoof)"/>
-                    <polygon points="1435,168 1490,250 1435,250" fill="#000" opacity="0.22"/>
-                    <rect x="962" y="250" width="86" height="238" fill="url(#sgWall)"/>
-                    <rect x="962" y="250" width="86" height="238" fill="url(#sgMason)"/>
+                    <polygon id="sgRoofLeft" points="950,250 1005,168 1060,250" fill="url(#sgRoof)"/>
+                    <polygon id="sgRoofLeftShade" points="1005,168 1060,250 1005,250" fill="#000" opacity="0.22"/>
+                    <polygon id="sgRoofRight" points="1380,250 1435,168 1490,250" fill="url(#sgRoof)"/>
+                    <polygon id="sgRoofRightShade" points="1435,168 1490,250 1435,250" fill="#000" opacity="0.22"/>
+                    <rect class="sg-wall-fill" x="962" y="250" width="86" height="238" fill="url(#sgWall)"/>
+                    <rect class="sg-mason" x="962" y="250" width="86" height="238" fill="url(#sgMason)"/>
                     <path d="M962 250 V488" stroke="#ffd9a0" stroke-opacity="0.5" stroke-width="4"/>
-                    <rect x="1392" y="250" width="86" height="238" fill="url(#sgWall)"/>
-                    <rect x="1392" y="250" width="86" height="238" fill="url(#sgMason)"/>
+                    <rect class="sg-window" x="988" y="292" width="14" height="20" fill="#ffca7a"/>
+                    <rect class="sg-window" x="1012" y="348" width="14" height="20" fill="#ffca7a"/>
+                    <rect class="sg-wall-fill" x="1392" y="250" width="86" height="238" fill="url(#sgWall)"/>
+                    <rect class="sg-mason" x="1392" y="250" width="86" height="238" fill="url(#sgMason)"/>
+                    <rect class="sg-window" x="1418" y="300" width="14" height="20" fill="#ffca7a"/>
+                    <rect class="sg-window" x="1442" y="356" width="14" height="20" fill="#ffca7a"/>
                     <path id="sgHole" d="M1284 330 L1320 318 L1368 340 L1380 470 L1290 488 Z" fill="#24180f"/>
                     <g id="sgChunk">
                         <rect x="1284" y="318" width="96" height="170" fill="url(#sgWall)"/>
                         <rect x="1284" y="318" width="96" height="170" fill="url(#sgMason)"/>
                     </g>
-                    <rect x="1048" y="318" width="236" height="170" fill="url(#sgWall)"/>
-                    <rect x="1048" y="318" width="236" height="170" fill="url(#sgMason)"/>
-                    <g fill="#c2b9a8">
+                    <rect class="sg-wall-fill" x="1048" y="318" width="236" height="170" fill="url(#sgWall)"/>
+                    <rect class="sg-mason" x="1048" y="318" width="236" height="170" fill="url(#sgMason)"/>
+                    <g id="sgMerlons" fill="#c2b9a8">
                         <rect x="1056" y="300" width="24" height="18"/><rect x="1088" y="300" width="24" height="18"/>
                         <rect x="1120" y="300" width="24" height="18"/><rect x="1152" y="300" width="24" height="18"/>
                         <rect x="1184" y="300" width="24" height="18"/><rect x="1216" y="300" width="24" height="18"/>
@@ -2807,6 +3335,82 @@ body.siege-locked { overflow: hidden; }
                         <line id="sgString" x1="-14" y1="2" x2="14" y2="2" stroke="#f2e6c8" stroke-width="2"/>
                         <line id="sgBoltLoad" x1="-22" y1="2" x2="12" y2="2" stroke="#e0aa4e" stroke-width="3"/>
                         <polygon points="12,-3 20,2 12,7" fill="#f4cf7a"/>
+                    </g>
+                    <g id="sgCastleVariant" pointer-events="none">
+                        <g id="sgVarFortress" display="none">
+                            <rect x="956" y="228" width="98" height="26" fill="#8b919a"/>
+                            <rect x="964" y="214" width="16" height="18" fill="#9aa0a8"/>
+                            <rect x="988" y="214" width="16" height="18" fill="#9aa0a8"/>
+                            <rect x="1012" y="214" width="16" height="18" fill="#9aa0a8"/>
+                            <rect x="1036" y="214" width="14" height="18" fill="#9aa0a8"/>
+                            <rect x="1166" y="228" width="148" height="26" fill="#8b919a"/>
+                            <rect x="1174" y="212" width="18" height="20" fill="#9aa0a8"/>
+                            <rect x="1202" y="212" width="18" height="20" fill="#9aa0a8"/>
+                            <rect x="1230" y="212" width="18" height="20" fill="#9aa0a8"/>
+                            <rect x="1258" y="212" width="18" height="20" fill="#9aa0a8"/>
+                            <rect x="1286" y="212" width="18" height="20" fill="#9aa0a8"/>
+                            <rect x="1386" y="228" width="98" height="26" fill="#8b919a"/>
+                            <rect x="1394" y="214" width="16" height="18" fill="#9aa0a8"/>
+                            <rect x="1418" y="214" width="16" height="18" fill="#9aa0a8"/>
+                            <rect x="1442" y="214" width="16" height="18" fill="#9aa0a8"/>
+                            <rect x="1466" y="214" width="14" height="18" fill="#9aa0a8"/>
+                            <rect x="1048" y="292" width="332" height="12" fill="#7e8590"/>
+                        </g>
+                        <g id="sgVarGothic" display="none">
+                            <polygon points="1168,250 1240,118 1312,250" fill="#3d4a62"/>
+                            <polygon points="1240,118 1312,250 1240,250" fill="#000" opacity="0.22"/>
+                            <polygon points="962,250 1005,128 1048,250" fill="#3d4a62"/>
+                            <polygon points="1392,250 1435,128 1478,250" fill="#3d4a62"/>
+                            <rect x="1234" y="108" width="12" height="18" fill="#2a3348"/>
+                            <path d="M1238 108 l8 -16 l8 16" fill="#d4a84b"/>
+                        </g>
+                        <g id="sgVarTimber" display="none">
+                            <g fill="#6b4c2a">
+                                <rect x="948" y="300" width="14" height="188"/>
+                                <rect x="978" y="292" width="14" height="196"/>
+                                <rect x="1008" y="300" width="14" height="188"/>
+                                <rect x="1038" y="308" width="14" height="180"/>
+                                <rect x="1378" y="300" width="14" height="188"/>
+                                <rect x="1408" y="292" width="14" height="196"/>
+                                <rect x="1438" y="300" width="14" height="188"/>
+                                <rect x="1468" y="308" width="14" height="180"/>
+                            </g>
+                            <path d="M948 340 H1052 M948 390 H1052 M948 440 H1052 M1378 340 H1482 M1378 390 H1482 M1378 440 H1482" stroke="#4a341e" stroke-width="4"/>
+                            <polygon points="1148,252 1240,188 1332,252" fill="#8a6232"/>
+                            <polygon points="946,252 1005,196 1064,252" fill="#8a6232"/>
+                            <polygon points="1376,252 1435,196 1494,252" fill="#8a6232"/>
+                        </g>
+                        <g id="sgVarSnow" display="none">
+                            <path d="M1154 248 Q1240 176 1326 248" fill="none" stroke="#eef4fb" stroke-width="8" stroke-linecap="round"/>
+                            <path d="M954 248 Q1005 176 1056 248" fill="none" stroke="#eef4fb" stroke-width="7" stroke-linecap="round"/>
+                            <path d="M1384 248 Q1435 176 1486 248" fill="none" stroke="#eef4fb" stroke-width="7" stroke-linecap="round"/>
+                            <ellipse cx="1210" cy="322" rx="150" ry="8" fill="#eef4fb" opacity="0.55"/>
+                        </g>
+                        <g id="sgVarBanners" display="none">
+                            <g transform="translate(978 268)">
+                                <line x1="0" y1="0" x2="0" y2="54" stroke="#4a341e" stroke-width="3"/>
+                                <path class="sg-pennant" d="M2 4 h28 l-7 10 l7 10 h-28 z" fill="#8e2a20"/>
+                            </g>
+                            <g transform="translate(1454 268)">
+                                <line x1="0" y1="0" x2="0" y2="54" stroke="#4a341e" stroke-width="3"/>
+                                <path class="sg-pennant" d="M2 4 h28 l-7 10 l7 10 h-28 z" fill="#8e2a20"/>
+                            </g>
+                        </g>
+                        <g id="sgVarIvy" display="none">
+                            <path d="M970 300 q8 40 -4 80 q12 30 2 70" fill="none" stroke="#3d6a38" stroke-width="5"/>
+                            <path d="M1468 310 q-10 36 4 78 q-8 28 2 62" fill="none" stroke="#3d6a38" stroke-width="5"/>
+                            <circle cx="966" cy="348" r="6" fill="#4d7a40"/>
+                            <circle cx="978" cy="392" r="5" fill="#3f6a38"/>
+                            <circle cx="1462" cy="360" r="6" fill="#4d7a40"/>
+                        </g>
+                        <g id="sgVarRound" display="none">
+                            <ellipse cx="1005" cy="250" rx="48" ry="16" fill="#7a8a72"/>
+                            <ellipse cx="1435" cy="250" rx="48" ry="16" fill="#7a8a72"/>
+                            <path d="M957 250 Q1005 168 1053 250" fill="#5d7a58"/>
+                            <path d="M1387 250 Q1435 168 1483 250" fill="#5d7a58"/>
+                            <ellipse cx="1240" cy="250" rx="78" ry="18" fill="#7a8a72"/>
+                            <path d="M1162 250 Q1240 150 1318 250" fill="#4f6d52"/>
+                        </g>
                     </g>
                 </g>
                 <g clip-path="url(#sgMoatClip)">
@@ -2920,16 +3524,39 @@ body.siege-locked { overflow: hidden; }
                     </g>
                 </g>
                 <g id="sgStone" opacity="0">
-                    <circle r="11" fill="#d8cfc0"/>
-                    <circle cx="-4" cy="-4" r="3" fill="#fff6dc"/>
+                    <g id="sgShotStone">
+                        <circle r="11" fill="#d8cfc0"/>
+                        <circle cx="-4" cy="-4" r="3" fill="#fff6dc"/>
+                    </g>
+                    <g id="sgShotFire" display="none">
+                        <circle r="12" fill="#6b4c2a"/>
+                        <circle r="8" fill="#e2662a"/>
+                        <circle cx="-3" cy="-3" r="3" fill="#fff0b3"/>
+                    </g>
+                    <g id="sgShotIron" display="none">
+                        <circle r="12" fill="#4a4f58"/>
+                        <circle cx="-4" cy="-4" r="3" fill="#c2b9a8"/>
+                        <circle r="12" fill="none" stroke="#2a2e34" stroke-width="2"/>
+                    </g>
                 </g>
                 <g id="sgBolt" opacity="0">
-                    <line x1="-18" y1="0" x2="12" y2="0" stroke="#f2e6c8" stroke-width="3"/>
-                    <polygon points="12,-4 22,0 12,4" fill="#e0aa4e"/>
+                    <g id="sgBoltPlain">
+                        <line x1="-18" y1="0" x2="12" y2="0" stroke="#f2e6c8" stroke-width="3"/>
+                        <polygon points="12,-4 22,0 12,4" fill="#e0aa4e"/>
+                    </g>
+                    <g id="sgBoltFire" display="none">
+                        <line x1="-20" y1="0" x2="12" y2="0" stroke="#f4cf7a" stroke-width="3"/>
+                        <polygon points="12,-4 24,0 12,4" fill="#e2662a"/>
+                        <circle cx="-16" cy="0" r="4" fill="#ffb347"/>
+                    </g>
+                    <g id="sgBoltHeavy" display="none">
+                        <line x1="-22" y1="0" x2="14" y2="0" stroke="#c2b9a8" stroke-width="4"/>
+                        <polygon points="14,-5 26,0 14,5" fill="#8f6d40"/>
+                    </g>
                 </g>
                 <g id="sgFx"></g>
                 <circle id="sgBurst" r="8" fill="#ffd9a0" opacity="0"/>
-                <g class="sg-fly">
+                <g id="sgFlies" class="sg-fly">
                     <circle cx="240" cy="560" r="2" fill="#ffd166"/>
                     <circle cx="410" cy="548" r="2" fill="#ffd166"/>
                     <circle cx="690" cy="566" r="2" fill="#ffd166"/>
@@ -2937,6 +3564,8 @@ body.siege-locked { overflow: hidden; }
                     <circle cx="1480" cy="530" r="2" fill="#ffd166"/>
                     <circle cx="1540" cy="560" r="2" fill="#ffd166"/>
                 </g>
+                <g id="sgWeather" pointer-events="none"></g>
+                <ellipse id="sgMist" class="sg-mist" cx="800" cy="500" rx="780" ry="70" fill="#dce6ee" opacity="0"/>
                 <rect width="1600" height="640" filter="url(#sgGrain)" opacity="0.05" style="mix-blend-mode:overlay" pointer-events="none"/>
                 <rect width="1600" height="640" fill="url(#sgVig)" pointer-events="none"/>
             </svg>
@@ -2958,7 +3587,7 @@ body.siege-locked { overflow: hidden; }
         <div class="siege-fact"><span>Прочность</span><strong id="siegeFactStrength">—</strong></div>
         <div class="siege-fact"><span>Сооружение</span><strong id="siegeFactStructure">—</strong></div>
         <div class="siege-fact"><span id="siegeFactPowerName">Ваш удар</span><strong id="siegeFactPower">—</strong></div>
-        <div class="siege-fact"><span>Энергия</span><strong id="siegeFactEnergy">—</strong></div>
+        <div class="siege-fact"><span id="siegeFactEnergyName">Энергия</span><strong id="siegeFactEnergy">—</strong></div>
         <div class="siege-fact"><span>Этот бой</span><strong id="siegeFactSession">ещё без выстрелов</strong></div>
         <div class="siege-fact siege-fact-wide"><span>Последний выстрел</span><strong id="siegeLastResult" aria-live="polite">Сначала зарядите орудие. Зарядка откроет задание и потратит 1 энергию.</strong></div>
     </div>
@@ -3043,12 +3672,51 @@ body.siege-locked { overflow: hidden; }
     </div>
 </div>
 
+<!-- История мировых событий -->
+<div class="territory-events-modal-overlay" id="territoryEventsModal" aria-hidden="true">
+    <div class="territory-events-modal" role="dialog" aria-modal="true" aria-labelledby="territoryEventsModalTitle">
+        <button type="button" class="territory-events-modal-close" id="territoryEventsModalClose" aria-label="Закрыть">×</button>
+        <h3 id="territoryEventsModalTitle">История событий</h3>
+        <div class="territory-events-history-list" id="territoryEventsHistoryList"></div>
+    </div>
+</div>
+
 <!-- Модальное окно «Недостаточно энергии» -->
 <div class="energy-modal-overlay" id="energyModal">
     <div class="energy-modal-box">
-        <h3>⚡ Недостаточно энергии</h3>
-        <p id="energyModalText">Энергия восстанавливается каждые 30 минут (+20% от макс.). Выполняйте больше заданий, чтобы увеличить максимум.</p>
-        <button type="button" class="energy-modal-ok" id="energyModalOk">Понятно</button>
+        <h3>⚡ Энергия закончилась</h3>
+        <p id="energyModalText">Восстановится через 30 мин. Можно купить в лавке: Кабинет → Усиления.</p>
+        <div class="energy-modal-actions">
+            {% if user_logged_in %}
+            <a href="{{ url_for('cabinet') }}#shop-enhancement" class="energy-modal-shop" id="energyModalShop">В лавку</a>
+            {% endif %}
+            <button type="button" class="energy-modal-ok" id="energyModalOk">Понятно</button>
+        </div>
+    </div>
+</div>
+
+<div class="territory-hint" id="territoryHint" hidden>
+    <div class="territory-hint-card" role="status" aria-live="polite">
+        <h3 id="territoryHintTitle"></h3>
+        <p id="territoryHintText"></p>
+        <div class="territory-hint-actions">
+            <a href="#" class="territory-hint-primary" id="territoryHintPrimary"></a>
+            <button type="button" class="territory-hint-ok" id="territoryHintOk">Понятно</button>
+            <button type="button" class="territory-hint-mute" id="territoryHintMute">Не показывать</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно: пробные выстрелы гостя закончились -->
+<div class="guest-register-modal-overlay" id="guestRegisterModal">
+    <div class="guest-register-modal-box">
+        <h3>Пробные выстрелы закончились</h3>
+        <p id="guestRegisterModalText">Вы сделали {{ guest_shot_limit or 5 }} пробных выстрелов. Зарегистрируйтесь, чтобы продолжить битву, вступить в клан и сохранять прогресс.</p>
+        <div class="guest-register-modal-actions">
+            <a href="{{ url_for('register') }}" class="guest-register-primary">Зарегистрироваться</a>
+            <a href="{{ url_for('login', next=request.path) }}" class="guest-register-secondary">Уже есть аккаунт? Войти</a>
+            <button type="button" class="guest-register-later" id="guestRegisterLater">Позже</button>
+        </div>
     </div>
 </div>
 
@@ -3265,6 +3933,12 @@ window.territoryFocusProtection = (function() {
     const clansData = {{ clans_json | tojson | safe }};
     const playerClanId = {{ current_user_clan_id | tojson }};
     const isAuthenticated = {{ is_authenticated | tojson }};
+    const hintUserId = {{ current_user.id | tojson if user_logged_in else 'null' }};
+    const cabinetShopUrl = {{ (url_for('cabinet') ~ '#shop-enhancement') | tojson }};
+    const cabinetInventoryUrl = {{ (url_for('cabinet') ~ '#inv-enhancement') | tojson }};
+    const guestTrialEnabled = {{ guest_trial_enabled | default(false) | tojson }};
+    const guestShotLimit = {{ guest_shot_limit | default(5) | tojson }};
+    let guestShotsUsed = {{ guest_shots_used | default(0) | tojson }};
     const isClanOwner = {{ is_clan_owner | tojson }};
     const initialClanMarker = {{ clan_marker | tojson if clan_marker else 'null' }};
     const captureEnabled = {{ capture_enabled | tojson }};
@@ -3272,16 +3946,39 @@ window.territoryFocusProtection = (function() {
     const captureStartTimeMs = {{ capture_start_time_ms | tojson }};
     const captureEndTimeMs = {{ capture_end_time_ms | tojson }};
     let serverTimeOffsetMs = 0;
+    let serverTzOffsetMin = null;
     function getServerNowMs() {
         return Date.now() + serverTimeOffsetMs;
+    }
+    function applyServerTimePayload(data) {
+        if (!data) return;
+        if (data.server_time_ms) {
+            serverTimeOffsetMs = data.server_time_ms - Date.now();
+        }
+        if (typeof data.server_tz_offset_min === 'number') {
+            serverTzOffsetMin = data.server_tz_offset_min;
+        }
+    }
+    function getServerLocalParts() {
+        var ms = getServerNowMs();
+        var offsetMin = (typeof serverTzOffsetMin === 'number')
+            ? serverTzOffsetMin
+            : -new Date().getTimezoneOffset();
+        var local = new Date(ms + offsetMin * 60000);
+        return {
+            hour: local.getUTCHours(),
+            minute: local.getUTCMinutes()
+        };
     }
     (function initServerTimeOffset() {
         try {
             fetch('/api/territory-battle/server-time')
                 .then(function(r) { return r.json(); })
                 .then(function(data) {
-                    if (data && data.server_time_ms) {
-                        serverTimeOffsetMs = data.server_time_ms - Date.now();
+                    applyServerTimePayload(data);
+                    var overlay = document.getElementById('siegeOverlay');
+                    if (overlay && overlay.classList.contains('open') && typeof applySiegeTimeOfDay === 'function') {
+                        applySiegeTimeOfDay();
                     }
                 })
                 .catch(function() {});
@@ -3976,10 +4673,11 @@ window.territoryFocusProtection = (function() {
                     if (data.current_energy !== undefined) {
                         var ed = document.getElementById('energyDisplay');
                         if (ed) ed.textContent = data.current_energy;
+                        if (window.territoryHints) window.territoryHints.onEnergyChanged(data.current_energy);
                     }
                     window.territoryFocusProtection && window.territoryFocusProtection.arm();
                 } else {
-                    if (data && data.error && (data.current_energy === undefined) && data.error.indexOf('энерг') !== -1) {
+                    if (data && data.error && (data.current_energy === undefined) && data.error.toLowerCase().indexOf('энерг') !== -1) {
                         closeTaskModal();
                         showEnergyModal(data.error);
                     } else {
@@ -4118,7 +4816,7 @@ window.territoryFocusProtection = (function() {
             var r = state.regions[regionId];
             if (!r || !r.structureType) return;
             var names = { village: 'Деревня', fortress: 'Крепость', castle: 'Замок' };
-            var incomes = { village: '500', fortress: '1 000', castle: '2 000' };
+            var incomes = { village: '450', fortress: '700', castle: '1 000' };
             var icons = {
                 village: '{{ url_for("static", filename="village.png") }}',
                 fortress: '{{ url_for("static", filename="fortress.png") }}',
@@ -4227,6 +4925,105 @@ window.territoryFocusProtection = (function() {
                 }
                 layer.setAttribute('visibility', 'hidden');
             });
+        });
+    })();
+
+    (function initMapOutsideFog() {
+        var svg = document.getElementById('territoryMap');
+        var fogLayer = document.getElementById('mapFogLayer');
+        if (!svg || !fogLayer || fogLayer.childNodes.length) return;
+
+        var ns = svg.namespaceURI;
+        var defs = svg.querySelector('defs');
+        if (!defs) return;
+
+        var mask = document.createElementNS(ns, 'mask');
+        mask.setAttribute('id', 'mapOutsideFogMask');
+        mask.setAttribute('maskUnits', 'userSpaceOnUse');
+        mask.setAttribute('x', '-1400');
+        mask.setAttribute('y', '-1100');
+        mask.setAttribute('width', '3415');
+        mask.setAttribute('height', '2596');
+
+        var maskBg = document.createElementNS(ns, 'rect');
+        maskBg.setAttribute('x', '-1400');
+        maskBg.setAttribute('y', '-1100');
+        maskBg.setAttribute('width', '3415');
+        maskBg.setAttribute('height', '2596');
+        maskBg.setAttribute('fill', '#fff');
+        mask.appendChild(maskBg);
+
+        var holes = document.createElementNS(ns, 'g');
+        holes.setAttribute('fill', '#000');
+        holes.setAttribute('filter', 'url(#mapFogEdgeBlur)');
+        svg.querySelectorAll('#regionsGroup .region-path').forEach(function(path) {
+            var hole = document.createElementNS(ns, 'path');
+            hole.setAttribute('d', path.getAttribute('d') || '');
+            hole.setAttribute('fill', '#000');
+            hole.setAttribute('stroke', '#000');
+            hole.setAttribute('stroke-width', '3');
+            hole.setAttribute('stroke-linejoin', 'round');
+            holes.appendChild(hole);
+        });
+        mask.appendChild(holes);
+        defs.appendChild(mask);
+
+        fogLayer.setAttribute('mask', 'url(#mapOutsideFogMask)');
+
+        function addRect(attrs) {
+            var el = document.createElementNS(ns, 'rect');
+            Object.keys(attrs).forEach(function(k) { el.setAttribute(k, attrs[k]); });
+            fogLayer.appendChild(el);
+            return el;
+        }
+        function addGroup(attrs) {
+            var el = document.createElementNS(ns, 'g');
+            Object.keys(attrs).forEach(function(k) { el.setAttribute(k, attrs[k]); });
+            fogLayer.appendChild(el);
+            return el;
+        }
+        function addEllipseTo(group, attrs) {
+            var el = document.createElementNS(ns, 'ellipse');
+            Object.keys(attrs).forEach(function(k) { el.setAttribute(k, attrs[k]); });
+            group.appendChild(el);
+        }
+
+        addRect({ x: '-1400', y: '-1100', width: '3415', height: '2596', fill: '#14110e' });
+
+        var darkBanks = addGroup({ filter: 'url(#mapFogCloudBlur)', opacity: '0.78' });
+        addEllipseTo(darkBanks, { cx: '36', cy: '42', rx: '78', ry: '52', fill: '#0b0908' });
+        addEllipseTo(darkBanks, { cx: '118', cy: '18', rx: '64', ry: '34', fill: '#100d0b' });
+        addEllipseTo(darkBanks, { cx: '572', cy: '28', rx: '70', ry: '46', fill: '#0c0a08' });
+        addEllipseTo(darkBanks, { cx: '598', cy: '168', rx: '48', ry: '72', fill: '#0a0807' });
+        addEllipseTo(darkBanks, { cx: '22', cy: '210', rx: '42', ry: '86', fill: '#0d0b09' });
+        addEllipseTo(darkBanks, { cx: '54', cy: '352', rx: '80', ry: '50', fill: '#090807' });
+        addEllipseTo(darkBanks, { cx: '248', cy: '378', rx: '92', ry: '36', fill: '#0c0a08' });
+        addEllipseTo(darkBanks, { cx: '470', cy: '372', rx: '86', ry: '42', fill: '#0b0908' });
+        addEllipseTo(darkBanks, { cx: '590', cy: '340', rx: '58', ry: '54', fill: '#0a0807' });
+        addEllipseTo(darkBanks, { cx: '330', cy: '12', rx: '70', ry: '28', fill: '#110e0c' });
+
+        var mistBanks = addGroup({ filter: 'url(#mapFogCloudBlur)', opacity: '0.34' });
+        addEllipseTo(mistBanks, { cx: '48', cy: '78', rx: '62', ry: '38', fill: '#3a342e' });
+        addEllipseTo(mistBanks, { cx: '96', cy: '28', rx: '50', ry: '26', fill: '#2c2824' });
+        addEllipseTo(mistBanks, { cx: '18', cy: '168', rx: '36', ry: '58', fill: '#322e2a' });
+        addEllipseTo(mistBanks, { cx: '42', cy: '292', rx: '54', ry: '40', fill: '#2a2622' });
+        addEllipseTo(mistBanks, { cx: '132', cy: '368', rx: '70', ry: '30', fill: '#35302b' });
+        addEllipseTo(mistBanks, { cx: '286', cy: '388', rx: '78', ry: '24', fill: '#241f1c' });
+        addEllipseTo(mistBanks, { cx: '418', cy: '382', rx: '64', ry: '28', fill: '#312c28' });
+        addEllipseTo(mistBanks, { cx: '548', cy: '358', rx: '58', ry: '36', fill: '#2b2723' });
+        addEllipseTo(mistBanks, { cx: '592', cy: '248', rx: '40', ry: '62', fill: '#38332e' });
+        addEllipseTo(mistBanks, { cx: '578', cy: '92', rx: '52', ry: '40', fill: '#26221f' });
+        addEllipseTo(mistBanks, { cx: '492', cy: '22', rx: '66', ry: '30', fill: '#342f2a' });
+        addEllipseTo(mistBanks, { cx: '348', cy: '8', rx: '58', ry: '22', fill: '#2e2a26' });
+        addEllipseTo(mistBanks, { cx: '214', cy: '14', rx: '46', ry: '20', fill: '#3a342e' });
+
+        addRect({
+            x: '-1400', y: '-1100', width: '3415', height: '2596',
+            filter: 'url(#mapFogNoise)', opacity: '0.48'
+        });
+        addRect({
+            x: '-1400', y: '-1100', width: '3415', height: '2596',
+            filter: 'url(#mapFogNoiseDense)', opacity: '0.46'
         });
     })();
 
@@ -4766,6 +5563,390 @@ window.territoryFocusProtection = (function() {
         el.setAttribute('fill', color);
     }
 
+    var siegeScene = {
+        castle: 'classic',
+        land: 'hills',
+        shot: 'stone',
+        bolt: 'plain',
+        arcLift: 0,
+        weather: 'clear'
+    };
+    var siegeTodTimer = 0;
+
+    function siegeHexToRgb(hex) {
+        var h = String(hex || '#000000').replace('#', '');
+        if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+        return {
+            r: parseInt(h.slice(0, 2), 16) || 0,
+            g: parseInt(h.slice(2, 4), 16) || 0,
+            b: parseInt(h.slice(4, 6), 16) || 0
+        };
+    }
+    function siegeRgbToHex(c) {
+        function p(n) {
+            var s = Math.max(0, Math.min(255, Math.round(n))).toString(16);
+            return s.length < 2 ? '0' + s : s;
+        }
+        return '#' + p(c.r) + p(c.g) + p(c.b);
+    }
+    function siegeLerpHex(a, b, t) {
+        var A = siegeHexToRgb(a);
+        var B = siegeHexToRgb(b);
+        return siegeRgbToHex({
+            r: A.r + (B.r - A.r) * t,
+            g: A.g + (B.g - A.g) * t,
+            b: A.b + (B.b - A.b) * t
+        });
+    }
+    function siegeSetStops(id, colors) {
+        var g = document.getElementById(id);
+        if (!g) return;
+        var stops = g.querySelectorAll('stop');
+        for (var i = 0; i < colors.length && i < stops.length; i++) {
+            stops[i].setAttribute('stop-color', colors[i]);
+        }
+    }
+    function siegeSetDisplay(id, on) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        if (on) el.removeAttribute('display');
+        else el.setAttribute('display', 'none');
+    }
+    function siegeSetOpacity(id, value) {
+        var el = document.getElementById(id);
+        if (el) el.setAttribute('opacity', String(value));
+    }
+    function siegeCastleShadeAmount(tod) {
+        if (!tod) return 0;
+        if (tod.name === 'night') return 0.5;
+        if (tod.name === 'evening') return 0.3;
+        if (tod.name === 'dawn') return 0.18;
+        if (tod.name === 'dusk') return 0.12;
+        return 0;
+    }
+    function siegeShadeColors(colors, amount) {
+        return (colors || []).map(function(color) {
+            return amount ? siegeLerpHex(color, '#1b2433', amount) : color;
+        });
+    }
+    function paintSiegeCastlePalette() {
+        var wall = siegeScene.wall || ['#c2b9a8', '#9aa0a8', '#7e8590'];
+        var roof = siegeScene.roof || ['#d0503c', '#8e2a20'];
+        var parts = getServerLocalParts();
+        var tod = siegeTodAt(parts.hour, parts.minute);
+        var amount = siegeCastleShadeAmount(tod);
+        var shadedWall = siegeShadeColors(wall, amount);
+        var shadedRoof = siegeShadeColors(roof, amount * 0.82);
+        siegeSetStops('sgWall', shadedWall);
+        siegeSetStops('sgRoof', shadedRoof);
+        document.querySelectorAll('#sgMerlons rect').forEach(function(el) {
+            el.setAttribute('fill', shadedWall[0]);
+        });
+        document.querySelectorAll('#sgVarFortress rect').forEach(function(el, idx) {
+            el.setAttribute('fill', idx % 2 ? shadedWall[0] : shadedWall[1]);
+        });
+    }
+
+    var SIEGE_TOD_KEYS = [
+        { h: 0, name: 'night', sky: ['#070d1c', '#101a33', '#1a2744', '#243656', '#2c4060'], mount: ['#121a2c', '#1a2438'], hill: ['#1c3328', '#244032'], ground: ['#3a2c1c', '#2a2014', '#1c140c'], water: ['#1a3344', '#0d1c28'], cloud: ['#2a3548', '#3a465c'], ray: '#8aa0c8', window: '#ffca7a', stars: 1, flies: 0.9, birds: 0, sun: 0, moon: 1, mist: 0.12 },
+        { h: 5, name: 'dawn', sky: ['#2a2448', '#5a4a78', '#d9896a', '#f0b27a', '#f6d2a2'], mount: ['#3a4a68', '#4a5d78'], hill: ['#3d5a42', '#4e704c'], ground: ['#7a5a38', '#5a4024', '#3d2a16'], water: ['#4a7a90', '#1d4257'], cloud: ['#f0d0c0', '#fff0e4'], ray: '#f6c479', window: '#ffca7a', stars: 0.35, flies: 0.4, birds: 0.7, sun: 1, moon: 0.15, mist: 0.28 },
+        { h: 8, name: 'morning', sky: ['#4f8fbf', '#7eb0d4', '#b7d4e6', '#e7f0c8', '#f4e2a8'], mount: ['#4a6d86', '#5a7d94'], hill: ['#3f6a44', '#548656'], ground: ['#8f6d40', '#6b4c2a', '#4a341e'], water: ['#4d8ba0', '#1d4257'], cloud: ['#f4f7fb', '#ffffff'], ray: '#fff6dc', window: '#ffe7b0', stars: 0, flies: 0, birds: 1, sun: 1, moon: 0, mist: 0.08 },
+        { h: 12, name: 'day', sky: ['#3d86c4', '#6aa8d4', '#9ec8e4', '#d7ebf4', '#f3f0d2'], mount: ['#4d7390', '#5d839c'], hill: ['#3a6a42', '#4f8454'], ground: ['#8f6d40', '#6b4c2a', '#4a341e'], water: ['#4d8ba0', '#1d4257'], cloud: ['#f7fbff', '#ffffff'], ray: '#fff6dc', window: '#ffe7b0', stars: 0, flies: 0, birds: 1, sun: 1, moon: 0, mist: 0 },
+        { h: 17, name: 'dusk', sky: ['#16294a', '#2f5878', '#6f95a3', '#e8a35c', '#f6c479'], mount: ['#2c4a63', '#35566b'], hill: ['#3a5f40', '#4d7a50'], ground: ['#8f6d40', '#6b4c2a', '#4a341e'], water: ['#4d8ba0', '#1d4257'], cloud: ['#f6e7cf', '#fff6ea'], ray: '#f6c479', window: '#ffca7a', stars: 0.45, flies: 0.7, birds: 0.8, sun: 1, moon: 0, mist: 0.06 },
+        { h: 20, name: 'evening', sky: ['#14122e', '#2a2458', '#5a3d6e', '#c46a4a', '#e8a35c'], mount: ['#243044', '#2e3c52'], hill: ['#2a4634', '#355640'], ground: ['#5a4028', '#3d2a16', '#2a1c10'], water: ['#2a4a5c', '#142838'], cloud: ['#c9a090', '#e8c8b0'], ray: '#e8a35c', window: '#ffca7a', stars: 0.75, flies: 0.85, birds: 0.3, sun: 0.45, moon: 0.4, mist: 0.1 },
+        { h: 22, name: 'night', sky: ['#070d1c', '#101a33', '#1a2744', '#243656', '#2c4060'], mount: ['#121a2c', '#1a2438'], hill: ['#1c3328', '#244032'], ground: ['#3a2c1c', '#2a2014', '#1c140c'], water: ['#1a3344', '#0d1c28'], cloud: ['#2a3548', '#3a465c'], ray: '#8aa0c8', window: '#ffca7a', stars: 1, flies: 0.9, birds: 0, sun: 0, moon: 1, mist: 0.12 },
+        { h: 24, name: 'night', sky: ['#070d1c', '#101a33', '#1a2744', '#243656', '#2c4060'], mount: ['#121a2c', '#1a2438'], hill: ['#1c3328', '#244032'], ground: ['#3a2c1c', '#2a2014', '#1c140c'], water: ['#1a3344', '#0d1c28'], cloud: ['#2a3548', '#3a465c'], ray: '#8aa0c8', window: '#ffca7a', stars: 1, flies: 0.9, birds: 0, sun: 0, moon: 1, mist: 0.12 }
+    ];
+
+    function siegeTodAt(hour, minute) {
+        var t = hour + (minute || 0) / 60;
+        var i = 0;
+        while (i < SIEGE_TOD_KEYS.length - 2 && SIEGE_TOD_KEYS[i + 1].h <= t) i += 1;
+        var a = SIEGE_TOD_KEYS[i];
+        var b = SIEGE_TOD_KEYS[i + 1];
+        var span = Math.max(0.001, b.h - a.h);
+        var u = Math.max(0, Math.min(1, (t - a.h) / span));
+        function mixArr(ka, kb) {
+            return ka.map(function(c, idx) { return siegeLerpHex(c, kb[idx], u); });
+        }
+        return {
+            name: u < 0.5 ? a.name : b.name,
+            sky: mixArr(a.sky, b.sky),
+            mount: mixArr(a.mount, b.mount),
+            hill: mixArr(a.hill, b.hill),
+            ground: mixArr(a.ground, b.ground),
+            water: mixArr(a.water, b.water),
+            cloud: mixArr(a.cloud, b.cloud),
+            ray: siegeLerpHex(a.ray, b.ray, u),
+            window: siegeLerpHex(a.window, b.window, u),
+            stars: a.stars + (b.stars - a.stars) * u,
+            flies: a.flies + (b.flies - a.flies) * u,
+            birds: a.birds + (b.birds - a.birds) * u,
+            sun: a.sun + (b.sun - a.sun) * u,
+            moon: a.moon + (b.moon - a.moon) * u,
+            mist: a.mist + (b.mist - a.mist) * u,
+            hour: t
+        };
+    }
+
+    function applySiegeTimeOfDay() {
+        var parts = getServerLocalParts();
+        var tod = siegeTodAt(parts.hour, parts.minute);
+        var field = document.getElementById('siegeField');
+        if (field) {
+            field.classList.remove('tod-night', 'tod-dawn', 'tod-morning', 'tod-day', 'tod-dusk', 'tod-evening');
+            field.classList.add('tod-' + tod.name);
+        }
+        siegeSetStops('sgSky', tod.sky);
+        siegeSetStops('sgGround', tod.ground);
+        siegeSetStops('sgFront', [tod.ground[1], tod.ground[2]]);
+        siegeSetStops('sgWater', tod.water);
+        var mountFar = document.getElementById('sgMountFar');
+        var mountNear = document.getElementById('sgMountNear');
+        var hillFar = document.getElementById('sgHillFar');
+        var hillNear = document.getElementById('sgHillNear');
+        if (mountFar) mountFar.setAttribute('fill', tod.mount[0]);
+        if (mountNear) mountNear.setAttribute('fill', tod.mount[1]);
+        if (hillFar) hillFar.setAttribute('fill', tod.hill[0]);
+        if (hillNear) hillNear.setAttribute('fill', tod.hill[1]);
+        document.querySelectorAll('.sg-cloud-a').forEach(function(el) { el.setAttribute('fill', tod.cloud[0]); });
+        document.querySelectorAll('.sg-cloud-b').forEach(function(el) { el.setAttribute('fill', tod.cloud[1]); });
+        document.querySelectorAll('.sg-window').forEach(function(el) {
+            el.setAttribute('fill', tod.window);
+            el.classList.toggle('sg-window-night', tod.stars > 0.4);
+        });
+        siegeSetOpacity('sgStars', tod.stars);
+        siegeSetOpacity('sgFlies', tod.flies);
+        siegeSetOpacity('sgBirds', tod.birds);
+        var sun = document.getElementById('sgSun');
+        var moon = document.getElementById('sgMoon');
+        var hour = tod.hour;
+        var sunVisible = hour >= 5 && hour <= 21;
+        var sunProg = Math.max(0, Math.min(1, (hour - 5) / 16));
+        var sunX = 260 + sunProg * 1080;
+        var sunY = 250 - Math.sin(sunProg * Math.PI) * 170;
+        if (sun) {
+            sun.setAttribute('transform', 'translate(' + sunX.toFixed(1) + ' ' + sunY.toFixed(1) + ')');
+            sun.setAttribute('opacity', String(sunVisible ? tod.sun : 0));
+        }
+        var moonProg = hour >= 20 ? (hour - 20) / 10 : (hour + 4) / 10;
+        moonProg = Math.max(0, Math.min(1, moonProg));
+        var moonX = 300 + moonProg * 980;
+        var moonY = 210 - Math.sin(moonProg * Math.PI) * 120;
+        if (moon) {
+            moon.setAttribute('transform', 'translate(' + moonX.toFixed(1) + ' ' + moonY.toFixed(1) + ')');
+            moon.setAttribute('opacity', String(tod.moon));
+        }
+        var rayA = document.getElementById('sgRayA');
+        var rayB = document.getElementById('sgRayB');
+        var rayOn = sunVisible && tod.sun > 0.2;
+        if (rayA) {
+            rayA.setAttribute('points', sunX + ',' + sunY + ' ' + (sunX - 580) + ',470 ' + (sunX - 400) + ',470');
+            rayA.setAttribute('fill', tod.ray);
+            rayA.setAttribute('opacity', rayOn ? '1' : '0');
+        }
+        if (rayB) {
+            rayB.setAttribute('points', sunX + ',' + sunY + ' ' + (sunX - 310) + ',500 ' + (sunX - 90) + ',470');
+            rayB.setAttribute('fill', tod.ray);
+            rayB.setAttribute('opacity', rayOn ? '1' : '0');
+        }
+        var mist = document.getElementById('sgMist');
+        if (mist) mist.setAttribute('opacity', String(Math.max(tod.mist, siegeScene.weather === 'mist' ? 0.22 : 0)));
+        paintSiegeWeather(tod);
+        paintSiegeCastlePalette();
+    }
+
+    function paintSiegeWeather(tod) {
+        var wrap = document.getElementById('sgWeather');
+        if (!wrap) return;
+        wrap.innerHTML = '';
+        var kind = siegeScene.weather;
+        if (kind === 'rain' || (tod && tod.name === 'evening' && kind === 'auto-rain')) {
+            wrap.setAttribute('class', 'sg-rain');
+            for (var i = 0; i < 28; i++) {
+                var line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                var x = 40 + (i * 57) % 1540;
+                var y = 20 + (i * 37) % 180;
+                line.setAttribute('x1', String(x));
+                line.setAttribute('y1', String(y));
+                line.setAttribute('x2', String(x + 8));
+                line.setAttribute('y2', String(y + 22));
+                line.setAttribute('stroke', '#d7e6f2');
+                line.setAttribute('stroke-opacity', '0.35');
+                line.setAttribute('stroke-width', '1.4');
+                wrap.appendChild(line);
+            }
+        } else if (kind === 'snow') {
+            wrap.setAttribute('class', 'sg-snow');
+            for (var s = 0; s < 26; s++) {
+                var flake = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                flake.setAttribute('cx', String(30 + (s * 61) % 1540));
+                flake.setAttribute('cy', String((s * 29) % 200));
+                flake.setAttribute('r', String(1.4 + (s % 3) * 0.6));
+                flake.setAttribute('fill', '#f4f8fc');
+                flake.setAttribute('opacity', '0.8');
+                wrap.appendChild(flake);
+            }
+        } else {
+            wrap.removeAttribute('class');
+        }
+    }
+
+    function siegePick(list) {
+        return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function applySiegeCastleLook(kind) {
+        var roofs = ['sgRoofKeep', 'sgRoofKeepShade', 'sgRoofLeft', 'sgRoofLeftShade', 'sgRoofRight', 'sgRoofRightShade'];
+        var hideRoofs = kind === 'fortress' || kind === 'round' || kind === 'timber';
+        roofs.forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) el.setAttribute('opacity', hideRoofs ? '0' : '1');
+        });
+        var merlons = document.getElementById('sgMerlons');
+        if (merlons) merlons.setAttribute('opacity', (kind === 'timber' || kind === 'round') ? '0' : '1');
+        siegeSetDisplay('sgVarFortress', kind === 'fortress');
+        siegeSetDisplay('sgVarGothic', kind === 'gothic');
+        siegeSetDisplay('sgVarTimber', kind === 'timber');
+        siegeSetDisplay('sgVarSnow', kind === 'snow' || kind === 'northern');
+        siegeSetDisplay('sgVarBanners', kind === 'classic' || kind === 'bannered' || kind === 'gothic');
+        siegeSetDisplay('sgVarIvy', kind === 'ivy' || kind === 'classic');
+        siegeSetDisplay('sgVarRound', kind === 'round');
+        var palettes = {
+            classic: { wall: ['#c2b9a8', '#9aa0a8', '#7e8590'], roof: ['#d0503c', '#8e2a20'] },
+            fortress: { wall: ['#b7b1a4', '#8d939c', '#6f7680'], roof: ['#8b919a', '#5c636c'] },
+            gothic: { wall: ['#9aa3b0', '#6d7684', '#545c68'], roof: ['#4a5870', '#2c3648'] },
+            timber: { wall: ['#c4a06a', '#8f6d40', '#6b4c2a'], roof: ['#8a6232', '#5a3c1c'] },
+            snow: { wall: ['#c5ced6', '#9aa6b2', '#7d8894'], roof: ['#6a7380', '#3e4650'] },
+            northern: { wall: ['#8f97a0', '#6a727c', '#4e555e'], roof: ['#3d4654', '#242a34'] },
+            round: { wall: ['#c2b9a0', '#9aa090', '#7a8478'], roof: ['#5d7a58', '#3d5440'] },
+            ivy: { wall: ['#b7b39a', '#8d917c', '#6e7464'], roof: ['#a34a32', '#6e2a20'] },
+            bannered: { wall: ['#d0c4ae', '#a8a090', '#868078'], roof: ['#c45a38', '#7a2c22'] },
+            sandstone: { wall: ['#d8c4a0', '#c2a878', '#9a8058'], roof: ['#b85a32', '#7a341c'] }
+        };
+        var pal = palettes[kind] || palettes.classic;
+        siegeScene.wall = pal.wall;
+        siegeScene.roof = pal.roof;
+        paintSiegeCastlePalette();
+        if (kind === 'gothic') {
+            var keep = document.getElementById('sgRoofKeep');
+            var left = document.getElementById('sgRoofLeft');
+            var right = document.getElementById('sgRoofRight');
+            if (keep) keep.setAttribute('points', '1150,250 1240,128 1330,250');
+            if (left) left.setAttribute('points', '950,250 1005,138 1060,250');
+            if (right) right.setAttribute('points', '1380,250 1435,138 1490,250');
+        } else {
+            var keep2 = document.getElementById('sgRoofKeep');
+            var left2 = document.getElementById('sgRoofLeft');
+            var right2 = document.getElementById('sgRoofRight');
+            if (keep2) keep2.setAttribute('points', '1150,250 1240,168 1330,250');
+            if (left2) left2.setAttribute('points', '950,250 1005,168 1060,250');
+            if (right2) right2.setAttribute('points', '1380,250 1435,168 1490,250');
+        }
+        if (kind === 'snow' || kind === 'northern') {
+            var keep3 = document.getElementById('sgRoofKeep');
+            var left3 = document.getElementById('sgRoofLeft');
+            var right3 = document.getElementById('sgRoofRight');
+            if (keep3) keep3.setAttribute('opacity', '1');
+            if (left3) left3.setAttribute('opacity', '1');
+            if (right3) right3.setAttribute('opacity', '1');
+        }
+        var flagWrap = document.getElementById('sgKeepFlagWrap');
+        var chimney = document.getElementById('sgKeepChimney');
+        var flagY = 168;
+        if (kind === 'fortress') flagY = 198;
+        else if (kind === 'timber') flagY = 176;
+        else if (kind === 'round') flagY = 142;
+        else if (kind === 'gothic') flagY = 118;
+        if (flagWrap) flagWrap.setAttribute('transform', 'translate(1271 ' + flagY + ')');
+        if (chimney) chimney.setAttribute('y', String(flagY + 46));
+    }
+
+    function applySiegeLandLook(kind) {
+        siegeSetOpacity('sgLandPines', kind === 'pines' ? 1 : 0);
+        siegeSetOpacity('sgLandRocks', kind === 'rocks' ? 1 : 0);
+        siegeSetOpacity('sgLandAutumn', kind === 'autumn' ? 1 : 0);
+        var far = document.getElementById('sgMountFar');
+        var near = document.getElementById('sgMountNear');
+        if (kind === 'rocks') {
+            if (far) far.setAttribute('d', 'M0 320 L140 180 L280 300 L460 160 L640 290 L820 170 L1020 300 L1220 190 L1420 290 L1600 200 V360 H0 Z');
+            if (near) near.setAttribute('d', 'M0 360 L180 230 L360 340 L560 220 L780 340 L1000 230 L1240 340 L1460 240 L1600 320 V400 H0 Z');
+        } else if (kind === 'pines') {
+            if (far) far.setAttribute('d', 'M0 310 L200 230 L380 290 L600 210 L820 280 L1040 220 L1260 290 L1480 230 L1600 270 V360 H0 Z');
+            if (near) near.setAttribute('d', 'M0 350 L240 270 L460 340 L700 260 L940 330 L1180 270 L1420 340 L1600 280 V400 H0 Z');
+        } else {
+            if (far) far.setAttribute('d', 'M0 300 L180 210 L340 280 L520 190 L700 270 L860 200 L1040 280 L1240 210 L1420 270 L1600 220 V360 H0 Z');
+            if (near) near.setAttribute('d', 'M0 340 L220 250 L420 330 L640 240 L860 320 L1100 250 L1320 330 L1600 260 V400 H0 Z');
+        }
+    }
+
+    function applySiegeShotLook() {
+        siegeSetDisplay('sgShotStone', siegeScene.shot === 'stone');
+        siegeSetDisplay('sgShotFire', siegeScene.shot === 'fire');
+        siegeSetDisplay('sgShotIron', siegeScene.shot === 'iron');
+        siegeSetDisplay('sgBoltPlain', siegeScene.bolt === 'plain');
+        siegeSetDisplay('sgBoltFire', siegeScene.bolt === 'fire');
+        siegeSetDisplay('sgBoltHeavy', siegeScene.bolt === 'heavy');
+        var cup = document.getElementById('sgCupStone');
+        if (cup) {
+            cup.setAttribute('fill', siegeScene.shot === 'fire' ? '#e2662a' : (siegeScene.shot === 'iron' ? '#4a4f58' : '#d8cfc0'));
+        }
+    }
+
+    function pickSiegeScene(region) {
+        var structure = region && region.structureType;
+        var castlePool;
+        if (structure === 'village') castlePool = ['timber', 'ivy', 'sandstone'];
+        else if (structure === 'fortress') castlePool = ['fortress', 'northern', 'snow', 'sandstone'];
+        else if (structure === 'castle') castlePool = ['classic', 'gothic', 'round', 'bannered', 'ivy'];
+        else castlePool = ['classic', 'fortress', 'gothic', 'timber', 'round', 'sandstone', 'bannered', 'ivy'];
+        var month = new Date(getServerNowMs() + ((typeof serverTzOffsetMin === 'number') ? serverTzOffsetMin : -new Date().getTimezoneOffset()) * 60000).getUTCMonth();
+        if (month === 11 || month === 0 || month === 1) {
+            castlePool = castlePool.concat(['snow', 'northern']);
+        }
+        siegeScene.castle = siegePick(castlePool);
+        siegeScene.land = siegePick(['hills', 'pines', 'rocks', 'autumn']);
+        siegeScene.shot = siegePick(['stone', 'stone', 'fire', 'iron']);
+        siegeScene.bolt = siegePick(['plain', 'plain', 'fire', 'heavy']);
+        siegeScene.arcLift = Math.round((Math.random() - 0.5) * 50);
+        var tod = siegeTodAt(getServerLocalParts().hour, getServerLocalParts().minute);
+        if (siegeScene.castle === 'snow' || siegeScene.castle === 'northern' || month === 11 || month === 0 || month === 1) {
+            siegeScene.weather = siegePick(['snow', 'snow', 'mist', 'clear']);
+        } else if (tod.name === 'night' || tod.name === 'dawn') {
+            siegeScene.weather = siegePick(['mist', 'clear', 'clear', 'rain']);
+        } else if (tod.name === 'evening' || tod.name === 'dusk') {
+            siegeScene.weather = siegePick(['clear', 'mist', 'rain']);
+        } else {
+            siegeScene.weather = siegePick(['clear', 'clear', 'clear', 'mist']);
+        }
+        applySiegeCastleLook(siegeScene.castle);
+        applySiegeLandLook(siegeScene.land);
+        applySiegeShotLook();
+        applySiegeTimeOfDay();
+    }
+
+    function siegeStructureNoun(structureType) {
+        if (structureType === 'village') return 'деревня';
+        if (structureType === 'fortress') return 'крепость';
+        if (structureType === 'castle') return 'замок';
+        if (siegeScene.castle === 'timber') return 'острог';
+        if (siegeScene.castle === 'fortress' || siegeScene.castle === 'northern' || siegeScene.castle === 'snow') return 'крепость';
+        return 'замок';
+    }
+
+    function startSiegeTodWatch() {
+        if (siegeTodTimer) clearInterval(siegeTodTimer);
+        siegeTodTimer = setInterval(function() {
+            var overlay = document.getElementById('siegeOverlay');
+            if (!overlay || !overlay.classList.contains('open')) {
+                clearInterval(siegeTodTimer);
+                siegeTodTimer = 0;
+                return;
+            }
+            applySiegeTimeOfDay();
+        }, 60000);
+    }
+
     function resetSiegeActors() {
         if (siegeAnimStop) siegeAnimStop();
         siegeAnimStop = null;
@@ -4803,7 +5984,32 @@ window.territoryFocusProtection = (function() {
         if (chunk) chunk.classList.remove('fallen');
     }
 
+    function guestShotsLeft() {
+        return Math.max(0, (guestShotLimit || 5) - (guestShotsUsed || 0));
+    }
+
+    function updateGuestShotsUi(data) {
+        if (data && data.guest_shots_used !== undefined) guestShotsUsed = data.guest_shots_used;
+        var usedEl = document.getElementById('guestShotsUsed');
+        if (usedEl) usedEl.textContent = String(guestShotsUsed || 0);
+        var factEnergy = document.getElementById('siegeFactEnergy');
+        if (factEnergy && guestTrialEnabled) factEnergy.textContent = siegeEnergyText();
+    }
+
+    function showGuestRegisterModal() {
+        var modal = document.getElementById('guestRegisterModal');
+        if (modal) modal.classList.add('open');
+    }
+
+    function closeGuestRegisterModal() {
+        var modal = document.getElementById('guestRegisterModal');
+        if (modal) modal.classList.remove('open');
+    }
+
     function siegeEnergyText() {
+        if (guestTrialEnabled) {
+            return guestShotsLeft() + ' из ' + guestShotLimit + ' пробных';
+        }
         var cur = document.getElementById('energyDisplay');
         var max = document.getElementById('energyMaxDisplay');
         if (!cur) return '—';
@@ -4861,8 +6067,17 @@ window.territoryFocusProtection = (function() {
         siegeClearBits();
         siegeFxLast = 0;
         siegeSmokeAcc = 0;
+        if (siegeTodTimer) {
+            clearInterval(siegeTodTimer);
+            siegeTodTimer = 0;
+        }
         var btn = document.getElementById('submitTaskBtn');
         if (btn) btn.textContent = 'Ответить';
+        if (window.territoryHints && siegeSession && (siegeSession.hits || siegeSession.misses)) {
+            window.territoryHints.onRegionAttack();
+        } else if (window.territoryHints) {
+            window.territoryHints.flush();
+        }
     }
 
     function updateSiegeBar(strength) {
@@ -4904,7 +6119,7 @@ window.territoryFocusProtection = (function() {
 
     function refreshSiegeHud(regionId) {
         var r = state.regions[regionId];
-        var isOwn = !!(r && r.ownerId === playerClanId);
+        var isOwn = !!(playerClanId && r && r.ownerId === playerClanId);
         siegeMode = isOwn ? 'defend' : 'attack';
         siegeRegionId = regionId;
         var field = document.getElementById('siegeField');
@@ -4929,7 +6144,11 @@ window.territoryFocusProtection = (function() {
         var tagLeft = document.getElementById('siegeTagLeft');
         var tagRight = document.getElementById('siegeTagRight');
         if (tagLeft) tagLeft.textContent = isOwn ? 'Осаждающие' : 'Ваша армия';
-        if (tagRight) tagRight.textContent = isOwn ? 'Ваш замок' : (r && r.ownerId ? 'Вражеский замок' : 'Замок');
+        var noun = siegeStructureNoun(r && r.structureType);
+        var ownNoun = { 'деревня': 'Ваша деревня', 'крепость': 'Ваша крепость', 'острог': 'Ваш острог', 'замок': 'Ваш замок' };
+        var foeNoun = { 'деревня': 'Вражеская деревня', 'крепость': 'Вражеская крепость', 'острог': 'Вражеский острог', 'замок': 'Вражеский замок' };
+        var nounTitle = noun.charAt(0).toUpperCase() + noun.slice(1);
+        if (tagRight) tagRight.textContent = isOwn ? (ownNoun[noun] || 'Ваш замок') : (r && r.ownerId ? (foeNoun[noun] || 'Вражеский замок') : nounTitle);
         var statLabel = document.getElementById('siegeStatLabel');
         if (statLabel) statLabel.textContent = isOwn ? 'Прочность области' : 'Прочность стен';
         var strength = r ? Math.round(r.strength || 0) : 0;
@@ -4941,7 +6160,7 @@ window.territoryFocusProtection = (function() {
         var factStructure = document.getElementById('siegeFactStructure');
         if (factStructure) factStructure.textContent = siegeStructureText(r && r.structureType);
         var statEl = document.getElementById(isOwn ? 'playerCardDefense' : 'playerCardDamage');
-        var statValue = statEl ? statEl.textContent : '—';
+        var statValue = statEl ? statEl.textContent : (guestTrialEnabled ? '5' : '—');
         var powerLabel = document.getElementById('siegePowerLabel');
         if (powerLabel) powerLabel.textContent = (isOwn ? 'Защита: ' : 'Атака: ') + statValue;
         var factPowerName = document.getElementById('siegeFactPowerName');
@@ -4951,6 +6170,8 @@ window.territoryFocusProtection = (function() {
             factPower.textContent = statValue + (isOwn ? ' к прочности за верный ответ' : ' урона по стенам за верный ответ');
             factPower.title = 'Это базовое значение. Бонусы снаряжения и сооружения считаются в момент выстрела.';
         }
+        var factEnergyName = document.getElementById('siegeFactEnergyName');
+        if (factEnergyName) factEnergyName.textContent = guestTrialEnabled ? 'Пробные выстрелы' : 'Энергия';
         var factEnergy = document.getElementById('siegeFactEnergy');
         if (factEnergy) factEnergy.textContent = siegeEnergyText();
         renderSiegeSession();
@@ -4964,6 +6185,13 @@ window.territoryFocusProtection = (function() {
             isOwn ? playerClanId : (r && r.ownerId),
             isOwn ? (clanColors[playerClanId] || '#d4a84b') : '#8e2a20'
         );
+        document.querySelectorAll('#sgVarBanners .sg-pennant').forEach(function(el) {
+            paintSiegeCloth(
+                el,
+                isOwn ? playerClanId : (r && r.ownerId),
+                isOwn ? (clanColors[playerClanId] || '#d4a84b') : '#8e2a20'
+            );
+        });
         var troopColor = isOwn ? '#6b2a2a' : (clanColors[playerClanId] || '#3f628f');
         document.querySelectorAll('#siegeArmy .body').forEach(function(el) {
             el.setAttribute('fill', troopColor);
@@ -4978,9 +6206,13 @@ window.territoryFocusProtection = (function() {
         if (task) task.classList.remove('open');
         if (panel) panel.hidden = false;
         if (hint) {
-            hint.textContent = message || (siegeMode === 'defend'
-                ? 'Баллиста не заряжена. Зарядка откроет задание и потратит 1 энергию.'
-                : 'Катапульта не заряжена. Зарядка откроет задание и потратит 1 энергию.');
+            hint.textContent = message || (guestTrialEnabled
+                ? (siegeMode === 'defend'
+                    ? 'Баллиста не заряжена. Зарядка откроет задание. Это пробный выстрел без регистрации.'
+                    : 'Катапульта не заряжена. Зарядка откроет задание. Это пробный выстрел без регистрации.')
+                : (siegeMode === 'defend'
+                    ? 'Баллиста не заряжена. Зарядка откроет задание и потратит 1 энергию.'
+                    : 'Катапульта не заряжена. Зарядка откроет задание и потратит 1 энергию.'));
         }
         if (chargeBtn) {
             chargeBtn.disabled = false;
@@ -5005,7 +6237,9 @@ window.territoryFocusProtection = (function() {
         siegeSession = { hits: 0, misses: 0, damage: 0, fortified: 0, xp: 0, nums: 0 };
         resetSiegeActors();
         clearSiegeScars();
+        pickSiegeScene(state.regions[regionId]);
         refreshSiegeHud(regionId);
+        startSiegeTodWatch();
         setSiegeLast('Орудие не заряжено. Нажмите «Зарядить», чтобы получить задание.');
         var btn = document.getElementById('submitTaskBtn');
         if (btn) {
@@ -5059,13 +6293,13 @@ window.territoryFocusProtection = (function() {
             siegeAnimStop = stop;
             function buildAttack(p0) {
                 var p2 = hit ? aim : {x:1705, y:305};
-                var p1 = { x: (p0.x + p2.x) / 2, y: hit ? 55 : -125 };
+                var p1 = { x: (p0.x + p2.x) / 2, y: (hit ? 55 : -125) + (siegeScene.arcLift || 0) };
                 curve = [p0, p1, p2];
             }
             function buildBolt() {
                 if (mode === 'defend') {
                     var p2 = hit ? {x:350, y:486} : {x:-90, y:430};
-                    var p1 = hit ? {x:660, y:185} : {x:470, y:140};
+                    var p1 = hit ? {x:660, y:185 + (siegeScene.arcLift || 0)} : {x:470, y:140 + (siegeScene.arcLift || 0)};
                     curve = [{x:1022, y:288}, p1, p2];
                 } else {
                     boltCurve = [{x:1022, y:288}, {x:470, y:140}, {x:-90, y:430}];
@@ -5082,7 +6316,7 @@ window.territoryFocusProtection = (function() {
                 if (!reduce) {
                     var n;
                     for (n = 0; n < 12; n++) {
-                        siegeSpawn(p.x, p.y, (Math.random() - 0.5) * 380, -40 - Math.random() * 220, 0.55, '#e8d7c0', 3, 620);
+                        siegeSpawn(p.x, p.y, (Math.random() - 0.5) * 380, -40 - Math.random() * 220, 0.55, siegeScene.shot === 'fire' && mode === 'attack' ? '#ffb347' : '#e8d7c0', 3, 620);
                     }
                     for (n = 0; n < 6; n++) {
                         siegeSpawn(p.x, p.y, (Math.random() - 0.5) * 90, (Math.random() - 0.5) * 40, 0.75, '#8f6d40', 8, 0);
@@ -5145,7 +6379,7 @@ window.territoryFocusProtection = (function() {
                             rot += 540 * dt;
                             siegePlace(stone, p, rot);
                             trail += 1;
-                            if (!reduce && trail % 2 === 0) siegeSpawn(p.x, p.y, 0, 8, 0.4, '#d8cfc0', 4, 0);
+                            if (!reduce && trail % 2 === 0) siegeSpawn(p.x, p.y, 0, 8, 0.4, siegeScene.shot === 'fire' ? '#ffb347' : (siegeScene.shot === 'iron' ? '#8a9098' : '#d8cfc0'), 4, 0);
                         } else {
                             impacted = true;
                             siegeHide(stone);
@@ -5245,7 +6479,7 @@ window.territoryFocusProtection = (function() {
         if (!data || !data.correct) return { text: 'Мимо!', kind: 'miss' };
         var power = (typeof data.power === 'number') ? data.power : 0;
         var isAttack = siegeMode !== 'defend';
-        if (isAttack && data.owner_clan_id === playerClanId && beforeOwner !== playerClanId) {
+        if (isAttack && playerClanId && data.owner_clan_id === playerClanId && beforeOwner !== playerClanId) {
             if (beforeOwner === null || beforeOwner === undefined) return { text: 'Захват +' + power, kind: 'hit' };
             return { text: 'Стены пали −' + power, kind: 'hit' };
         }
@@ -5254,14 +6488,16 @@ window.territoryFocusProtection = (function() {
     }
 
     function openConfirmModal(regionId) {
-        if (!playerClanId) return;
+        if (!playerClanId && !guestTrialEnabled) return;
         const r = state.regions[regionId];
-        const isOwn = r && r.ownerId === playerClanId;
+        const isOwn = !!(playerClanId && r && r.ownerId === playerClanId);
         const regionName = getRegionDisplayName(regionId);
         const textEl = document.getElementById('territoryConfirmText');
         textEl.textContent = isOwn
             ? 'Усилить влияние на территории «' + regionName + '»?'
-            : 'Напасть на территорию «' + regionName + '»?';
+            : (guestTrialEnabled
+                ? 'Попробовать напасть на территорию «' + regionName + '»? Осталось пробных выстрелов: ' + guestShotsLeft() + '.'
+                : 'Напасть на территорию «' + regionName + '»?');
         _pendingConfirmRegionId = regionId;
         var attackBtn = document.getElementById('territoryClanMarkerAttack');
         var defendBtn = document.getElementById('territoryClanMarkerDefend');
@@ -5395,6 +6631,7 @@ window.territoryFocusProtection = (function() {
                         var ed = document.getElementById('energyDisplay');
                         if (ed) ed.textContent = data.current_energy;
                     }
+                    if (data.guest_trial) updateGuestShotsUi(data);
                     if (document.getElementById('siegeOverlay').classList.contains('open')) {
                         hideSiegeCharge();
                         document.getElementById('taskModal').classList.add('open');
@@ -5403,9 +6640,12 @@ window.territoryFocusProtection = (function() {
                         var shootBtn = document.getElementById('submitTaskBtn');
                         if (shootBtn) shootBtn.disabled = false;
                     }
+                    if (data.current_energy !== undefined && window.territoryHints) {
+                        window.territoryHints.onEnergyChanged(data.current_energy);
+                    }
                     window.territoryFocusProtection && window.territoryFocusProtection.arm();
                 } else {
-                    if (data.error && (data.current_energy === undefined) && data.error.indexOf('энерг') !== -1) {
+                    if (data.error && (data.current_energy === undefined) && data.error.toLowerCase().indexOf('энерг') !== -1) {
                         if (document.getElementById('siegeOverlay').classList.contains('open')) {
                             setSiegeLast('Энергия кончилась. Можно отступить: область и нанесённый урон уже сохранены.');
                             showSiegeCharge(data.error);
@@ -5416,7 +6656,14 @@ window.territoryFocusProtection = (function() {
                             showEnergyModal(data.error);
                         }
                     } else {
-                        if (document.getElementById('siegeOverlay').classList.contains('open')) {
+                        if (data.guest_need_register) {
+                            if (document.getElementById('siegeOverlay').classList.contains('open')) {
+                                showSiegeCharge(data.error || 'Пробные выстрелы закончились.');
+                            } else {
+                                closeTaskModal();
+                            }
+                            showGuestRegisterModal();
+                        } else if (document.getElementById('siegeOverlay').classList.contains('open')) {
                             showSiegeCharge(data.error || 'Не удалось зарядить орудие.');
                         } else {
                             document.getElementById('taskModalTitle').textContent = 'Ошибка';
@@ -5447,12 +6694,27 @@ window.territoryFocusProtection = (function() {
         closeSiegeVisual();
     }
 
+    var ENERGY_EMPTY_HINT = 'Восстановится через 30 мин. Можно купить в лавке: Кабинет → Усиления.';
+
+    function currentEnergyValue() {
+        var ed = document.getElementById('energyDisplay');
+        if (!ed) return null;
+        var n = parseInt(ed.textContent, 10);
+        return isNaN(n) ? null : n;
+    }
+
     function showEnergyModal(message) {
-        document.getElementById('energyModalText').textContent = message || 'Энергия восстанавливается каждые 30 минут (+20% от макс.).';
+        var text = ENERGY_EMPTY_HINT;
+        if (message && message.indexOf('лавк') === -1 && message.indexOf('восстанавлив') === -1) {
+            text = message;
+        }
+        document.getElementById('energyModalText').textContent = text;
         document.getElementById('energyModal').classList.add('open');
+        if (window.territoryHints) window.territoryHints.acknowledge('energy_empty');
     }
     function closeEnergyModal() {
         document.getElementById('energyModal').classList.remove('open');
+        if (window.territoryHints) window.territoryHints.flush();
     }
 
     function showToast(message, isCorrect) {
@@ -5463,6 +6725,183 @@ window.territoryFocusProtection = (function() {
             el.classList.remove('show');
         }, 2500);
     }
+
+    window.territoryHints = (function() {
+        var STORAGE_KEY = 'valera_territory_hints_v1';
+        var queue = [];
+        var currentId = null;
+        var energyEmptyShown = false;
+        var catalog = {
+            energy_empty: {
+                once: false,
+                title: 'Энергия закончилась',
+                text: 'Восстановится через 30 мин. Можно купить в лавке и применить из инвентаря.',
+                primaryLabel: 'В лавку',
+                primaryHref: cabinetShopUrl
+            },
+            after_region_attack: {
+                once: true,
+                title: 'Удар можно усилить',
+                text: 'Предметы повышают атаку, защиту и энергию. Купите в лавке и примените в инвентаре.',
+                primaryLabel: 'В лавку',
+                primaryHref: cabinetShopUrl
+            }
+        };
+
+        function canShow() {
+            return !!(isAuthenticated && hintUserId && !guestTrialEnabled);
+        }
+
+        function readState() {
+            try {
+                var raw = localStorage.getItem(STORAGE_KEY);
+                var data = raw ? JSON.parse(raw) : {};
+                if (!data || typeof data !== 'object') data = {};
+                if (!data.users) data.users = {};
+                var uid = String(hintUserId || 'guest');
+                if (!data.users[uid]) data.users[uid] = { seen: {}, muted: {} };
+                return data;
+            } catch (e) {
+                return { users: {} };
+            }
+        }
+
+        function writeState(data) {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+        }
+
+        function userState() {
+            var data = readState();
+            var uid = String(hintUserId || 'guest');
+            if (!data.users[uid]) data.users[uid] = { seen: {}, muted: {} };
+            return { data: data, uid: uid, user: data.users[uid] };
+        }
+
+        function isBlocked(id) {
+            var hint = catalog[id];
+            if (!hint) return true;
+            var st = userState();
+            if (st.user.muted && st.user.muted[id]) return true;
+            if (hint.once && st.user.seen && st.user.seen[id]) return true;
+            return false;
+        }
+
+        function markSeen(id) {
+            var st = userState();
+            st.user.seen = st.user.seen || {};
+            st.user.seen[id] = true;
+            writeState(st.data);
+        }
+
+        function markMuted(id) {
+            var st = userState();
+            st.user.muted = st.user.muted || {};
+            st.user.muted[id] = true;
+            st.user.seen = st.user.seen || {};
+            st.user.seen[id] = true;
+            writeState(st.data);
+        }
+
+        function busy() {
+            var energyModal = document.getElementById('energyModal');
+            var taskModal = document.getElementById('taskModal');
+            if (energyModal && energyModal.classList.contains('open')) return true;
+            if (taskModal && taskModal.classList.contains('open')) return true;
+            return false;
+        }
+
+        function render(id) {
+            var hint = catalog[id];
+            var root = document.getElementById('territoryHint');
+            if (!hint || !root) return;
+            document.getElementById('territoryHintTitle').textContent = hint.title;
+            document.getElementById('territoryHintText').textContent = hint.text;
+            var primary = document.getElementById('territoryHintPrimary');
+            primary.textContent = hint.primaryLabel;
+            primary.href = hint.primaryHref;
+            root.hidden = false;
+            root.classList.add('show');
+            currentId = id;
+        }
+
+        function hideCard() {
+            var root = document.getElementById('territoryHint');
+            if (!root) return;
+            root.classList.remove('show');
+            root.hidden = true;
+            currentId = null;
+        }
+
+        function flush() {
+            if (!canShow() || currentId || busy()) return;
+            while (queue.length) {
+                var id = queue.shift();
+                if (!isBlocked(id)) {
+                    render(id);
+                    return;
+                }
+            }
+        }
+
+        function enqueue(id) {
+            if (!canShow() || !catalog[id] || isBlocked(id)) return;
+            if (currentId === id || queue.indexOf(id) !== -1) return;
+            queue.push(id);
+            flush();
+        }
+
+        function dismiss(mute) {
+            if (!currentId) return;
+            if (mute) markMuted(currentId);
+            else markSeen(currentId);
+            hideCard();
+            flush();
+        }
+
+        function hide() {
+            hideCard();
+        }
+
+        function acknowledge(id) {
+            if (id) markSeen(id);
+            queue = queue.filter(function(item) { return item !== id; });
+            if (currentId === id) hideCard();
+        }
+
+        function onEnergyChanged(value) {
+            if (value === null || value === undefined) return;
+            if (value > 0) {
+                energyEmptyShown = false;
+                return;
+            }
+            if (energyEmptyShown) return;
+            energyEmptyShown = true;
+            enqueue('energy_empty');
+        }
+
+        function onRegionAttack() {
+            enqueue('after_region_attack');
+            onEnergyChanged(currentEnergyValue());
+        }
+
+        var okBtn = document.getElementById('territoryHintOk');
+        var muteBtn = document.getElementById('territoryHintMute');
+        if (okBtn) okBtn.addEventListener('click', function() { dismiss(false); });
+        if (muteBtn) muteBtn.addEventListener('click', function() { dismiss(true); });
+
+        if (canShow() && currentEnergyValue() === 0) {
+            onEnergyChanged(0);
+        }
+
+        return {
+            enqueue: enqueue,
+            flush: flush,
+            hide: hide,
+            acknowledge: acknowledge,
+            onEnergyChanged: onEnergyChanged,
+            onRegionAttack: onRegionAttack
+        };
+    })();
 
     function updatePlayerCard(data) {
         if (!data) return;
@@ -5493,12 +6932,15 @@ window.territoryFocusProtection = (function() {
             var data = result.data;
             if (!result.ok && !data.success && data.error) {
                 showToast(data.error || 'Ошибка', false);
+                if (data.guest_need_register) showGuestRegisterModal();
                 if (inSiege) releaseSiegeSubmit();
                 return;
             }
+            if (data.guest_trial) updateGuestShotsUi(data);
             if (data.success && data.current_energy !== undefined) {
                 var ed = document.getElementById('energyDisplay');
                 if (ed) ed.textContent = data.current_energy;
+                if (window.territoryHints) window.territoryHints.onEnergyChanged(data.current_energy);
             }
             if (data.success && data.owner_clan_id !== undefined && r) {
                 r.ownerId = data.owner_clan_id;
@@ -5522,7 +6964,7 @@ window.territoryFocusProtection = (function() {
                     if (data.correct) {
                         siegeSession.hits += 1;
                         var dealt = (typeof data.power === 'number') ? data.power : 0;
-                        if (wasAttack && data.owner_clan_id === playerClanId && beforeOwner !== playerClanId) {
+                        if (wasAttack && playerClanId && data.owner_clan_id === playerClanId && beforeOwner !== playerClanId) {
                             if (beforeOwner !== null && beforeOwner !== undefined) siegeSession.damage += dealt;
                             siegeSession.fortified += (data.strength || 0);
                         } else if (wasAttack) {
@@ -5536,7 +6978,7 @@ window.territoryFocusProtection = (function() {
                     } else {
                         siegeSession.misses += 1;
                     }
-                    var captured = data.correct && wasAttack && data.owner_clan_id === playerClanId && beforeOwner !== playerClanId;
+                    var captured = data.correct && wasAttack && playerClanId && data.owner_clan_id === playerClanId && beforeOwner !== playerClanId;
                     var strengthNow = (data.strength != null) ? data.strength : (r ? r.strength : 0);
                     if (data.correct && captured && (beforeOwner === null || beforeOwner === undefined)) {
                         setSiegeLast('Захват. Прочность области теперь ' + strengthNow + '. Дальше выстрелы укрепляют её. ' + msg);
@@ -5547,7 +6989,9 @@ window.territoryFocusProtection = (function() {
                     } else if (data.correct) {
                         setSiegeLast('Попадание: +' + (data.power || 0) + ' к прочности. Теперь ' + strengthNow + '. ' + msg);
                     } else {
-                        setSiegeLast('Мимо. Прочность осталась ' + strengthNow + '. Энергия за этот выстрел уже потрачена.');
+                        setSiegeLast(guestTrialEnabled
+                            ? ('Мимо. Прочность осталась ' + strengthNow + '. Пробный выстрел уже засчитан.')
+                            : ('Мимо. Прочность осталась ' + strengthNow + '. Энергия за этот выстрел уже потрачена.'));
                     }
                     if (data.correct && wasAttack) {
                         var shake = document.getElementById('siegeCastleShake');
@@ -5558,9 +7002,15 @@ window.territoryFocusProtection = (function() {
                     showSiegeFloater(label.text, label.kind);
                     releaseSiegeSubmit();
                     refreshSiegeHud(regionId);
-                    showSiegeCharge(siegeMode === 'defend'
-                        ? 'Баллиста разряжена. Зарядите её для следующего выстрела.'
-                        : 'Катапульта разряжена. Зарядите её для следующего выстрела.');
+                    if (window.territoryHints) window.territoryHints.onRegionAttack();
+                    if (data.guest_need_register) {
+                        showSiegeCharge('Пробные выстрелы закончились. Зарегистрируйтесь, чтобы продолжить битву.');
+                        showGuestRegisterModal();
+                    } else {
+                        showSiegeCharge(siegeMode === 'defend'
+                            ? 'Баллиста разряжена. Зарядите её для следующего выстрела.'
+                            : 'Катапульта разряжена. Зарядите её для следующего выстрела.');
+                    }
                 });
                 return;
             }
@@ -5568,8 +7018,10 @@ window.territoryFocusProtection = (function() {
                 closeTaskModal();
                 showToast(msg, true);
                 updatePlayerCard(data);
+                if (window.territoryHints) window.territoryHints.onRegionAttack();
             } else {
                 showToast('Неверный ответ. Попробуйте ещё раз.', false);
+                if (window.territoryHints) window.territoryHints.flush();
             }
         }).catch(function() {
             showToast('Ошибка отправки.', false);
@@ -5589,6 +7041,14 @@ window.territoryFocusProtection = (function() {
         setTimeout(function() {
             if (!captureEnabled) {
                 showToast('Захват областей отключён. Ожидайте времени старта.', false);
+                return;
+            }
+            if (guestTrialEnabled) {
+                if (guestShotsLeft() <= 0) {
+                    showGuestRegisterModal();
+                    return;
+                }
+                openConfirmModal(regionId);
                 return;
             }
             if (!isAuthenticated) {
@@ -5612,6 +7072,10 @@ window.territoryFocusProtection = (function() {
     if (siegeChargeBtn) {
         siegeChargeBtn.addEventListener('click', function() {
             if (siegeBusy || siegeRegionId === null || siegeRegionId === undefined) return;
+            if (guestTrialEnabled && guestShotsLeft() <= 0) {
+                showGuestRegisterModal();
+                return;
+            }
             markSiegeCharging();
             openTaskModal(siegeRegionId);
         });
@@ -5746,7 +7210,7 @@ window.territoryFocusProtection = (function() {
         var isDemogorgon = !!demogTask;
         var regionId = state.currentRegionId;
         var task = isDemogorgon ? demogTask : window._currentTask;
-        if (!task || (!isDemogorgon && (regionId === null || !playerClanId))) {
+        if (!task || (!isDemogorgon && (regionId === null || (!playerClanId && !guestTrialEnabled)))) {
             var waitingSiege = !isDemogorgon && document.getElementById('siegeOverlay').classList.contains('open');
             if (waitingSiege) return;
             closeTaskModal();
@@ -5837,6 +7301,17 @@ window.territoryFocusProtection = (function() {
     document.getElementById('energyModal').addEventListener('click', function(e) {
         if (e.target === this) closeEnergyModal();
     });
+    var guestRegisterLater = document.getElementById('guestRegisterLater');
+    if (guestRegisterLater) guestRegisterLater.addEventListener('click', closeGuestRegisterModal);
+    var guestRegisterModal = document.getElementById('guestRegisterModal');
+    if (guestRegisterModal) {
+        guestRegisterModal.addEventListener('click', function(e) {
+            if (e.target === this) closeGuestRegisterModal();
+        });
+    }
+    if (guestTrialEnabled && guestShotsLeft() <= 0) {
+        showGuestRegisterModal();
+    }
 
     function onTaskAnswerKeydown(e) {
         if (e.key === 'Enter') document.getElementById('submitTaskBtn').click();
@@ -5876,6 +7351,154 @@ window.territoryFocusProtection = (function() {
     // Периодический опрос состояния армии Демогorgonов
     fetchDemogorgonState();
     setInterval(fetchDemogorgonState, 10000);
+
+    (function setupWorldEventsUi() {
+        var latestSeed = {{ latest_world_event | tojson | safe }};
+        var historySeed = {{ world_events_history | tojson | safe }};
+        var bar = document.getElementById('territoryEventsBar');
+        var textEl = document.getElementById('territoryEventsLatestText');
+        var timeEl = document.getElementById('territoryEventsLatestTime');
+        var historyBtn = document.getElementById('territoryEventsHistoryBtn');
+        var modal = document.getElementById('territoryEventsModal');
+        var closeBtn = document.getElementById('territoryEventsModalClose');
+        var listEl = document.getElementById('territoryEventsHistoryList');
+        var lastEventId = latestSeed && latestSeed.id ? latestSeed.id : null;
+        var historyCache = Array.isArray(historySeed) ? historySeed : [];
+
+        function toneClass(tone) {
+            if (tone === 'negative' || tone === 'positive') return 'tone-' + tone;
+            return '';
+        }
+
+        function renderLatest(event) {
+            if (!bar || !textEl) return;
+            bar.classList.remove('tone-negative', 'tone-positive');
+            if (!event) {
+                textEl.textContent = 'Пока нет вестей с земель. События появятся, когда на карте что-то произойдёт.';
+                if (timeEl) timeEl.textContent = '';
+                return;
+            }
+            var tone = toneClass(event.tone);
+            if (tone) bar.classList.add(tone);
+            textEl.textContent = event.message || event.title || '';
+            if (timeEl) timeEl.textContent = event.created_at_display || '';
+        }
+
+        function renderHistory(items) {
+            if (!listEl) return;
+            listEl.innerHTML = '';
+            if (!items || !items.length) {
+                var empty = document.createElement('p');
+                empty.className = 'territory-events-history-empty';
+                empty.textContent = 'Пока нет записанных событий.';
+                listEl.appendChild(empty);
+                return;
+            }
+            items.forEach(function(event) {
+                var item = document.createElement('article');
+                item.className = 'territory-events-history-item ' + toneClass(event.tone);
+                var meta = document.createElement('div');
+                meta.className = 'territory-events-history-meta';
+                var time = document.createElement('span');
+                time.textContent = event.created_at_display || '';
+                meta.appendChild(time);
+                var title = document.createElement('div');
+                title.className = 'territory-events-history-title';
+                title.textContent = event.title || 'Событие';
+                var msg = document.createElement('p');
+                msg.className = 'territory-events-history-message';
+                msg.textContent = event.message || '';
+                item.appendChild(meta);
+                item.appendChild(title);
+                item.appendChild(msg);
+                listEl.appendChild(item);
+            });
+        }
+
+        function applyRegions(regions) {
+            if (!regions || !state.regions) return;
+            var changed = false;
+            Object.keys(regions).forEach(function(key) {
+                var idx = parseInt(key, 10);
+                var info = regions[key];
+                var region = state.regions[idx];
+                if (!region || !info) return;
+                var nextOwner = info.owner_clan_id !== undefined ? info.owner_clan_id : region.ownerId;
+                var nextStrength = info.strength != null ? info.strength : region.strength;
+                if (region.ownerId !== nextOwner || region.strength !== nextStrength) {
+                    region.ownerId = nextOwner;
+                    region.strength = nextStrength;
+                    updateRegionUI(idx);
+                    changed = true;
+                }
+            });
+            if (changed) {
+                renderGlobalProgress();
+                if (siegeRegionId !== null && siegeRegionId !== undefined && state.regions[siegeRegionId]) {
+                    updateSiegeBar(state.regions[siegeRegionId].strength || 0);
+                }
+            }
+        }
+
+        function applyPlayer(player) {
+            if (!player) return;
+            if (player.current_energy !== undefined) {
+                var ed = document.getElementById('energyDisplay');
+                if (ed) ed.textContent = player.current_energy;
+            }
+        }
+
+        function openHistory() {
+            renderHistory(historyCache);
+            if (modal) {
+                modal.classList.add('open');
+                modal.setAttribute('aria-hidden', 'false');
+            }
+        }
+
+        function closeHistory() {
+            if (modal) {
+                modal.classList.remove('open');
+                modal.setAttribute('aria-hidden', 'true');
+            }
+        }
+
+        function fetchWorldEvents() {
+            fetch('{{ url_for("api_territory_battle_events") }}')
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (!data || !data.success) return;
+                    historyCache = Array.isArray(data.history) ? data.history : [];
+                    var latest = data.latest || null;
+                    var newId = latest && latest.id ? latest.id : null;
+                    if (newId && newId !== lastEventId) {
+                        renderLatest(latest);
+                        if (bar) {
+                            bar.classList.add('is-fresh');
+                            setTimeout(function() { bar.classList.remove('is-fresh'); }, 2400);
+                        }
+                        lastEventId = newId;
+                    } else if (!newId) {
+                        renderLatest(null);
+                    }
+                    applyRegions(data.regions);
+                    applyPlayer(data.player);
+                    if (modal && modal.classList.contains('open')) renderHistory(historyCache);
+                })
+                .catch(function() {});
+        }
+
+        renderLatest(latestSeed);
+        renderHistory(historyCache);
+        if (historyBtn) historyBtn.addEventListener('click', openHistory);
+        if (closeBtn) closeBtn.addEventListener('click', closeHistory);
+        if (modal) modal.addEventListener('click', function(e) { if (e.target === modal) closeHistory(); });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && modal && modal.classList.contains('open')) closeHistory();
+        });
+        fetchWorldEvents();
+        setInterval(fetchWorldEvents, 30000);
+    })();
 
     if (captureEnabled) {
         renderGlobalProgress();

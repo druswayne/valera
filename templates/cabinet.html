@@ -4890,7 +4890,7 @@ body.cabinet-section-modal-open { overflow: hidden; }
             <h3 id="weaponEnchantModalTitle">Заточка оружия</h3>
             <button type="button" class="modal-box-close" id="weaponEnchantModalCloseTop" aria-label="Закрыть">×</button>
         </div>
-        <p id="weaponEnchantModalHint" class="weapon-enchant-hint">Свиток, позволяющий улучшить оружие. Максимальное улучшение — +20. Каждое улучшение увеличивает характеристики оружия на 20%. Выберите оружие в списке ниже. До +3 успех гарантирован; начиная с +3 шанс каждой попытки — 60%. При неудаче оружие исчезает из инвентаря.</p>
+        <p id="weaponEnchantModalHint" class="weapon-enchant-hint">Свиток, позволяющий улучшить оружие. Максимальное улучшение — +20. Каждое улучшение увеличивает характеристики оружия на 20%. Выберите оружие в списке ниже. До +3 успех гарантирован; начиная с +3 шанс каждой попытки — 60%. При неудаче заточка снижается на 1, оружие сохраняется.</p>
         <div id="weaponEnchantList" class="weapon-enchant-list"></div>
         <div class="modal-buttons">
             <button type="button" class="btn-cancel" id="weaponEnchantCancel">Отмена</button>
@@ -5964,7 +5964,7 @@ body.cabinet-section-modal-open { overflow: hidden; }
 })();
 
 (function() {
-    var characterRenamePrice = {{ character_rename_price|default(100000)|int }};
+    var characterRenamePrice = {{ character_rename_price|default(8000)|int }};
     var nameDisplay = document.getElementById('characterNameDisplay');
     var nameEditBtn = document.getElementById('nameEditBtn');
     var nameInput = document.getElementById('characterNameInput');
@@ -7139,12 +7139,27 @@ var CURRENT_USER_ID = {{ user.id }};
         if (openSectionId) closeCabinetSection();
     });
 
-    if (window.location.hash === '#clan-join-requests') {
-        var requestsEl = document.getElementById('clan-join-requests');
-        if (requestsEl) {
-            openCabinetSection('clan', 'clan-requests');
+    function openCabinetFromHash() {
+        var hash = (window.location.hash || '').replace(/^#/, '');
+        if (!hash) return;
+        if (hash === 'clan-join-requests') {
+            var requestsEl = document.getElementById('clan-join-requests');
+            if (requestsEl) openCabinetSection('clan', 'clan-requests');
+            return;
         }
+        var hashMap = {
+            shop: ['balance-shop', null],
+            'balance-shop': ['balance-shop', null],
+            'shop-enhancement': ['balance-shop', 'shop-enhancement'],
+            'shop-curse': ['balance-shop', 'shop-curse'],
+            inventory: ['inventory', null],
+            'inv-enhancement': ['inventory', 'inv-enhancement']
+        };
+        var target = hashMap[hash];
+        if (target) openCabinetSection(target[0], target[1]);
     }
+    openCabinetFromHash();
+    window.addEventListener('hashchange', openCabinetFromHash);
 })();
 
 (function() {
@@ -7821,7 +7836,7 @@ var CURRENT_USER_ID = {{ user.id }};
                         msg = 'Оружие «' + (data.weapon_name || '') + '»: новый уровень +' + (data.new_level != null ? data.new_level : '') + '. Свиток израсходован.';
                     }
                     if (!ok && !msg) {
-                        msg = 'Оружие «' + (data.weapon_name || '') + '» уничтожено. Свиток израсходован.';
+                        msg = 'Оружие «' + (data.weapon_name || '') + '»: заточка снижена до +' + (data.new_level != null ? data.new_level : '0') + '. Свиток израсходован.';
                     }
                     loadInventory();
                     fetch('{{ url_for("api_cabinet_equipment_state") }}')

@@ -875,7 +875,7 @@
             if (usernameInput) usernameInput.value = '';
             if (characterInput) characterInput.value = '';
             showScene('guest');
-            setCaption(stage, 'Без входа — только просмотр');
+            setCaption(stage, 'Без входа — 5 пробных выстрелов');
             await delay(900);
 
             setCaption(stage, 'Переход к регистрации');
