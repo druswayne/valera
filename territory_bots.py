@@ -2,7 +2,7 @@
 """Автоматические игроки битвы за территорию.
 
 Четыре клана играют сами по себе и друг друга не координируют:
-«Северный двор», «Тихая гавань», «Ржавый якорь» и «Ночной базар».
+«RussianMafia», «HeartBreakers», «Трибунал» и «PWNZ».
 Урон и защита ботов на 80% слабее обычного игрока.
 Внутри клана защитники держат свои области, атакующие бьют разные чужие земли,
 сначала самые слабые. Часть нумов откладывают своему лидеру.
@@ -90,10 +90,10 @@ def bot(username, character_name, role, ability_class, skill_weights, clan_rank=
 
 
 # Кланы не делятся планами: у каждого свой состав, пароль и память карты.
-# «Северный двор» пишет в старый файл, чтобы не забыть уже виденные удары.
+# «RussianMafia» пишет в старый файл, чтобы не забыть уже виденные удары.
 CLANS = [
     {
-        'name': 'Северный двор',
+        'name': 'RussianMafia',
         'color': '#3d5a80',
         'password': 'dvor2019',
         'state_path': os.path.join(ROOT, 'territory_bots_state.json'),
@@ -182,7 +182,7 @@ CLANS = [
         ],
     },
     {
-        'name': 'Тихая гавань',
+        'name': 'HeartBreakers',
         'color': '#1f6f6a',
         'password': 'gavan2019',
         'state_path': os.path.join(ROOT, 'territory_bots_state_gavan.json'),
@@ -199,7 +199,7 @@ CLANS = [
         ],
     },
     {
-        'name': 'Ржавый якорь',
+        'name': 'Трибунал',
         'color': '#8a4b2f',
         'password': 'yakor2019',
         'state_path': os.path.join(ROOT, 'territory_bots_state_yakor.json'),
@@ -216,7 +216,7 @@ CLANS = [
         ],
     },
     {
-        'name': 'Ночной базар',
+        'name': 'PWNZ',
         'color': '#5c3d8a',
         'password': 'bazar2019',
         'state_path': os.path.join(ROOT, 'territory_bots_state_bazar.json'),
